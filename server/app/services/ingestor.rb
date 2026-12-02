@@ -58,7 +58,8 @@ class Ingestor
       upsert(ErrorGroup, groups.values, %i[app_id fingerprint], <<~SQL)
         total_count = error_groups.total_count + EXCLUDED.total_count,
         last_seen_at = GREATEST(error_groups.last_seen_at, EXCLUDED.last_seen_at),
-        last_tx_name = EXCLUDED.last_tx_name, last_uri = EXCLUDED.last_uri, message = EXCLUDED.message
+        last_tx_name = EXCLUDED.last_tx_name, last_uri = EXCLUDED.last_uri, message = EXCLUDED.message,
+        handled = error_groups.handled AND EXCLUDED.handled
       SQL
       upsert(ErrorRollup, err_rows.values, %i[app_id ts fingerprint tx_type tx_name], <<~SQL)
         count = error_rollups.count + EXCLUDED.count
@@ -195,8 +196,9 @@ class Ingestor
     group = groups[fingerprint] ||= {
       app_id: @app.id, fingerprint: fingerprint, error_class: klass, message: message,
       backtrace: Array(e["backtrace"]).map(&:to_s), total_count: 0, first_seen_at: ts, last_seen_at: last,
-      last_tx_name: name, last_uri: e["uri"]
+      last_tx_name: name, last_uri: e["uri"], handled: true
     }
+    group[:handled] &&= e["handled"] == true # agents before 0.2.3 send no flag: unhandled
     group[:total_count] += count
     group[:last_seen_at] = [group[:last_seen_at], last].max
 

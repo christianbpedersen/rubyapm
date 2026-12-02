@@ -280,7 +280,7 @@ class McpTools
       by_tx = ErrorRollup.where(app_id: app.id, fingerprint: fp, ts: m.ts_range).group(:tx_type, :tx_name)
                          .order(Arel.sql("sum(count) DESC")).limit(20).pluck(:tx_type, :tx_name, Arel.sql("sum(count)"))
       return {
-        app: app.name, window: window(m), fingerprint: fp, error_class: g.error_class, message: g.message,
+        app: app.name, window: window(m), fingerprint: fp, error_class: g.error_class, handled: g.handled, message: g.message,
         total_count: g.total_count, first_seen_at: g.first_seen_at&.iso8601, last_seen_at: g.last_seen_at&.iso8601,
         last_uri: g.last_uri, backtrace: g.backtrace.first(30),
         transactions: by_tx.map { |t, n, c| { type: t, transaction: n, count: c.to_i } },
@@ -398,7 +398,7 @@ class McpTools
 
   def error_row(e)
     g = e[:group]
-    { fingerprint: g.fingerprint, error_class: g.error_class, message: g.message.to_s.truncate(300), count: e[:count],
+    { fingerprint: g.fingerprint, error_class: g.error_class, handled: g.handled, message: g.message.to_s.truncate(300), count: e[:count],
       transactions: e[:transactions], last_transaction: g.last_tx_name, last_seen_at: g.last_seen_at&.iso8601 }
   end
 

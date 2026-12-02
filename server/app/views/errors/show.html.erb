@@ -1,6 +1,6 @@
 <% content_for :title, @group.error_class %>
 <% content_for :crumb, @group.error_class %>
-<div class="page-head"><div><h1 class="mono"><%= @group.error_class %></h1><div class="sub"><%= @group.message %></div></div></div>
+<div class="page-head"><div><h1 class="mono"><%= @group.error_class %><% if @group.handled %> <span class="badge" title="Caught and reported by the app; the request or job did not fail">handled</span><% end %></h1><div class="sub"><%= @group.message %></div></div></div>
 <div class="tiles">
   <div class="tile"><div class="label">In window</div><div class="value"><%= fmt_count(@series.sum) %></div></div>
   <div class="tile"><div class="label">All time</div><div class="value"><%= fmt_count(@group.total_count) %></div></div>

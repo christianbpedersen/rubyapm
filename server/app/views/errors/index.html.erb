@@ -14,7 +14,7 @@
     <tbody>
       <% @groups.each do |e| %>
         <tr>
-          <td><%= link_to e[:group].error_class, app_error_path(current_app, e[:group].fingerprint, **range_params), class: "mono" %><div class="muted"><%= truncate(e[:group].message, length: 140) %></div></td>
+          <td><%= link_to e[:group].error_class, app_error_path(current_app, e[:group].fingerprint, **range_params), class: "mono" %><% if e[:group].handled %> <span class="badge" title="Caught and reported by the app; the request or job did not fail">handled</span><% end %><div class="muted"><%= truncate(e[:group].message, length: 140) %></div></td>
           <td class="num"><%= fmt_count(e[:count]) %></td><td class="num"><%= e[:transactions] %></td><td data-sort-value="<%= e[:group].last_seen_at.to_i %>"><%= time_ago(e[:group].last_seen_at) %></td>
         </tr>
       <% end %>

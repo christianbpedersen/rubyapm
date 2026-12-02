@@ -268,7 +268,8 @@ CREATE TABLE public.error_groups (
     last_uri character varying,
     total_count bigint DEFAULT 0 NOT NULL,
     first_seen_at timestamp(6) without time zone,
-    last_seen_at timestamp(6) without time zone
+    last_seen_at timestamp(6) without time zone,
+    handled boolean DEFAULT false NOT NULL
 );
 
 
@@ -1557,6 +1558,7 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261202000001'),
 ('20261124000002'),
 ('20261124000001'),
 ('20261120000001'),
