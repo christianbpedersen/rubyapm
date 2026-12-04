@@ -3,6 +3,10 @@ import { Controller } from "@hotwired/stimulus"
 // Renders a Chart.js chart from a JSON config produced by ApplicationHelper#chart.
 // Time charts support drag-to-zoom: dragging across the plot reloads the page
 // with ?from=&to= for that window, so every drill-down keeps the zoomed range.
+// Hovering a time chart draws a vertical line at that moment on every time
+// chart on the page; the values sit in the chart's top-left corner rather
+// than under the pointer.
+const CROSSHAIR = "nf:crosshair"
 export default class extends Controller {
   static values = { config: Object, title: String }
 
@@ -14,16 +18,25 @@ export default class extends Controller {
     document.addEventListener("turbo:morph", this.redraw)
     this.media = matchMedia("(prefers-color-scheme: dark)")
     this.media.addEventListener?.("change", this.redraw)
+    this.crosshairX = null
+    this.onCrosshair = (e) => {
+      if (!this.chart || this.configValue.x !== "time" || this.crosshairX === e.detail.x) return
+      this.crosshairX = e.detail.x
+      this.chart.draw()
+    }
+    window.addEventListener(CROSSHAIR, this.onCrosshair)
     this.render()
   }
 
   render() {
     if (!window.Chart) return
+    registerTopLeftPositioner()
     const cfg = this.configValue
     const css = getComputedStyle(document.documentElement)
     const fg = css.getPropertyValue("--text-3").trim() || "#64748b"
     const grid = css.getPropertyValue("--grid").trim() || "rgba(100,116,139,.15)"
     const tooltipBg = css.getPropertyValue("--tooltip-bg").trim() || "#0f172a"
+    const lineColor = css.getPropertyValue("--text").trim() || "#000"
     const isTime = cfg.x === "time"
     const spanDays = isTime && cfg.labels.length > 1 ? (cfg.labels[cfg.labels.length - 1] - cfg.labels[0]) / 86400 : 0
     const unit = cfg.unit
@@ -87,6 +100,9 @@ export default class extends Controller {
             },
           },
           tooltip: {
+            // Pinned to the plot's top-left corner so it never covers the point
+            // under the pointer.
+            position: "chartTopLeft", xAlign: "left", yAlign: "top", caretSize: 0,
             backgroundColor: tooltipBg, padding: 10, cornerRadius: 8, boxPadding: 4, usePointStyle: true,
             titleFont: { size: 12, weight: "600" }, bodyFont: { size: 12 }, footerFont: { size: 12 },
             callbacks: {
@@ -97,16 +113,52 @@ export default class extends Controller {
           },
         },
       },
-      plugins: [...(cfg.zoom ? [this.brushPlugin(cfg)] : []), ...(cfg.markers?.length ? [markerPlugin(cfg.markers, fg)] : [])],
+      plugins: [
+        ...(cfg.zoom ? [this.brushPlugin(cfg)] : []),
+        ...(cfg.markers?.length ? [markerPlugin(cfg.markers, fg)] : []),
+        ...(isTime ? [this.crosshairPlugin(lineColor)] : []),
+      ],
     })
   }
 
   disconnect() {
+    window.removeEventListener(CROSSHAIR, this.onCrosshair)
     window.removeEventListener("nf:themechange", this.redraw)
     document.removeEventListener("turbo:morph", this.redraw)
     this.media?.removeEventListener?.("change", this.redraw)
     this.chart?.destroy()
     this.chart = null
+  }
+
+  // Broadcasts the time under the pointer to every chart on the page (this
+  // one included), and draws the line at the broadcast time.
+  crosshairPlugin(color) {
+    const broadcast = (x) => window.dispatchEvent(new CustomEvent(CROSSHAIR, { detail: { x } }))
+    return {
+      id: "crosshair",
+      afterEvent: (chart, args) => {
+        const e = args.event
+        const area = chart.chartArea
+        if (e.type === "mouseout") return broadcast(null)
+        if (e.type !== "mousemove") return
+        const inside = e.x >= area.left && e.x <= area.right && e.y >= area.top && e.y <= area.bottom
+        broadcast(inside ? chart.scales.x.getValueForPixel(e.x) : null)
+      },
+      afterDatasetsDraw: (chart) => {
+        if (this.crosshairX === null) return
+        const { ctx, chartArea, scales } = chart
+        const x = scales.x.getPixelForValue(this.crosshairX)
+        if (x < chartArea.left || x > chartArea.right) return
+        ctx.save()
+        ctx.strokeStyle = color
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(Math.round(x) + 0.5, chartArea.top)
+        ctx.lineTo(Math.round(x) + 0.5, chartArea.bottom)
+        ctx.stroke()
+        ctx.restore()
+      },
+    }
   }
 
   brushPlugin(cfg) {
@@ -151,6 +203,16 @@ export default class extends Controller {
         ctx.restore()
       },
     }
+  }
+}
+
+// Tooltip position: the plot area's top-left corner, whatever is hovered.
+function registerTopLeftPositioner() {
+  const positioners = window.Chart.Tooltip.positioners
+  if (positioners.chartTopLeft) return
+  positioners.chartTopLeft = function () {
+    const area = this.chart.chartArea
+    return { x: area.left + 6, y: area.top + 4 }
   }
 }
 
