@@ -153,6 +153,26 @@ counted inside the ActiveRecord segments).
   week, every page renders in under 1 s for the 7d range (it was up to 29 s
   before compaction and query tuning).
 
+## REST API
+
+Read-only JSON under `/api/v1`, with the same data as the dashboard and the
+MCP tools (each endpoint is built on one tool, so they cannot drift apart).
+Every user can create API keys on their account page; send one as
+`Authorization: Bearer rapm_pat_…`. Keys read everything the user can see, can
+expire (30 days to never), are stored only as SHA-256 digests, and stop working
+when revoked or when the user's password changes. 600 requests a minute per key.
+
+```bash
+curl -H "Authorization: Bearer $RUBYAPM_KEY" https://<host>/api/v1/apps
+curl -H "Authorization: Bearer $RUBYAPM_KEY" "https://<host>/api/v1/apps/1/transactions?range=24h&sort=p95"
+```
+
+Endpoints (`:app` is an id or name): `apps`, and under `apps/:app/`:
+`overview`, `timeseries`, `transactions`, `transaction?name=`, `traces/:id`,
+`sql`, `sql/:key`, `slow_queries`, `errors`, `errors/:fingerprint`, `external`,
+`deployments`, `deployments/:id`, `incidents`. The in-app reference
+(`/docs/api`) lists every parameter.
+
 ## MCP server
 
 `POST /mcp` speaks the Model Context Protocol (Streamable HTTP, stateless,

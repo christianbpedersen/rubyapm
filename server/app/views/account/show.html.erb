@@ -25,17 +25,17 @@
 </div>
 
 <div class="panel">
-  <div class="panel-head"><h2>MCP access</h2><span class="hint">Endpoint: <span class="mono"><%= request.base_url %><%= request.script_name %>/mcp</span></span></div>
-  <p class="muted">Claude (claude.ai, Claude Desktop) connects with OAuth: add the endpoint as a custom connector and approve it here. For Claude Code and scripts, create a token and send it as <span class="mono">Authorization: Bearer …</span>.</p>
+  <div class="panel-head"><h2>API keys</h2><%= link_to "API reference", api_docs_path %></div>
+  <p class="muted">An API key reads everything you can see here, through the <%= link_to "REST API", api_docs_path %> (<span class="mono"><%= request.base_url %><%= request.script_name %>/api/v1</span>) and the MCP server (<span class="mono"><%= request.base_url %><%= request.script_name %>/mcp</span>). Send it as <span class="mono">Authorization: Bearer …</span>. Keys are read-only and stop working when revoked, when they expire, or when your password changes. Claude on claude.ai or Desktop needs no key: add the MCP endpoint as a custom connector and approve it here.</p>
   <%= form_with url: api_tokens_path, class: "inline token-form" do |f| %>
-    <%= f.text_field :name, placeholder: "Token name, e.g. Claude Code on laptop", required: true, maxlength: 100 %>
+    <%= f.text_field :name, placeholder: "Key name, e.g. Grafana or Claude Code on laptop", required: true, maxlength: 100 %>
     <%= f.select :expires, [["Expires in 30 days", "30"], ["Expires in 90 days", "90"], ["Expires in a year", "365"], ["Never expires", "never"]], selected: "90" %>
-    <%= f.submit "Create token" %>
+    <%= f.submit "Create API key" %>
   <% end %>
   <% if @tokens.any? %>
     <div class="table-wrap">
       <table data-controller="table-sort">
-        <thead><tr><th>Token</th><th>Created</th><th>Last used</th><th>Expires</th><th></th></tr></thead>
+        <thead><tr><th>Key</th><th>Created</th><th>Last used</th><th>Expires</th><th></th></tr></thead>
         <tbody>
           <% @tokens.each do |t| %>
             <tr class="<%= 'muted' if t.expired? %>">

@@ -49,6 +49,7 @@
             <% end %>
             <% if signed_in? %>
               <nav class="user-menu" aria-label="Account">
+                <%= link_to "API", api_docs_path, title: "REST API reference and keys" %>
                 <% if current_user.admin? %><%= link_to "Users", users_path %><% end %>
                 <%= link_to current_user.display_name, account_path, title: "Account, API tokens" %>
               </nav>

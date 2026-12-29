@@ -38,8 +38,31 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       post "ingest", to: "ingest#create"
+
+      # Read-only REST API (Api::V1::DataController). :app_id is an app id or
+      # name; transaction names go in ?name= because they contain / and #.
+      scope controller: :data, format: false do
+        get "apps", action: :apps
+        scope "apps/:app_id", constraints: { app_id: %r{[^/]+} } do
+          get "overview", action: :overview
+          get "timeseries", action: :timeseries
+          get "transactions", action: :transactions
+          get "transaction", action: :transaction
+          get "traces/:id", action: :trace
+          get "sql", action: :sql
+          get "sql/:key", action: :sql_statement
+          get "slow_queries", action: :slow_queries
+          get "errors", action: :errors
+          get "errors/:fingerprint", action: :error
+          get "external", action: :external
+          get "deployments", action: :deployments
+          get "deployments/:id", action: :deployment
+          get "incidents", action: :incidents
+        end
+      end
     end
   end
+  get "docs/api", to: "api_docs#show", as: :api_docs
 
   root "apps#index"
   resources :apps, only: %i[index show new create destroy] do

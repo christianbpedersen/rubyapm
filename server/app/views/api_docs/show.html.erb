@@ -1,0 +1,48 @@
+<% content_for :title, "API" %>
+<div class="page-head">
+  <div><h1>REST API</h1><div class="sub">Read-only JSON. The same data as the dashboard and the MCP tools.</div></div>
+  <%= link_to "Your API keys", account_path, class: "button secondary" %>
+</div>
+
+<div class="panel">
+  <h2>Authentication</h2>
+  <p>Create an API key on your <%= link_to "account page", account_path %> and send it with every request:</p>
+  <pre>curl -H "Authorization: Bearer rapm_pat_…" <%= @base %>/api/v1/apps</pre>
+  <p class="muted">Keys belong to you and read everything you can see. A key without a valid token gets <span class="mono">401</span>; more than 600 requests a minute per key get <span class="mono">429</span>. Errors come back as <span class="mono">{"error": "…"}</span> with <span class="mono">400</span> (bad parameter) or <span class="mono">404</span> (unknown app, transaction, trace…). OAuth access tokens from MCP clients work too.</p>
+  <p class="muted"><span class="mono">:app</span> is an app's id or its name (URL-encoded, e.g. <span class="mono">Bunny%20API%20production</span>). Time windows: <span class="mono">range</span> = 30m, 1h, 3h, 6h, 12h, 24h, 3d or 7d (default 1h), or <span class="mono">from</span> and <span class="mono">to</span> as ISO 8601. Times are milliseconds, <span class="mono">rpm</span> is calls per minute. Responses include <span class="mono">url</span> links to the dashboard.</p>
+</div>
+
+<div class="panel">
+  <h2>Endpoints</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>GET</th><th>Returns</th><th>Query parameters</th></tr></thead>
+      <tbody>
+        <% @endpoints.each do |e| %>
+          <tr>
+            <td class="mono" style="white-space:nowrap"><%= e[:path] %></td>
+            <td><strong><%= e[:title] %></strong><div class="muted"><%= e[:description] %></div></td>
+            <td>
+              <% if e[:params].empty? %><span class="muted">–</span><% end %>
+              <% e[:params].each do |name, spec| %>
+                <div><span class="mono"><%= name %></span><% if spec[:enum] %> <span class="muted"><%= spec[:enum].join(" | ") %></span><% end %></div>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Examples</h2>
+  <pre># Slowest transactions in the last 24 hours
+curl -H "Authorization: Bearer $RUBYAPM_KEY" "<%= @base %>/api/v1/apps/1/transactions?range=24h&amp;sort=p95&amp;limit=10"
+
+# One transaction's breakdown (names contain # and /, so they go in ?name=)
+curl -H "Authorization: Bearer $RUBYAPM_KEY" "<%= @base %>/api/v1/apps/1/transaction?name=OrdersController%23create"
+
+# Before/after comparison for a deployment (id or revision prefix)
+curl -H "Authorization: Bearer $RUBYAPM_KEY" "<%= @base %>/api/v1/apps/1/deployments/abc1234?minutes=60"</pre>
+</div>
