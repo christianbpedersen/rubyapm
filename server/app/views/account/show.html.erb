@@ -25,7 +25,10 @@
 </div>
 
 <div class="panel">
-  <div class="panel-head"><h2>API keys</h2><%= link_to "API reference", api_docs_path %></div>
+  <div class="panel-head">
+    <h2>API keys</h2>
+    <span class="hint">Docs: <%= link_to "API reference", api_docs_path %> · <%= link_to "Markdown for AI agents", api_docs_path(format: :md) %> · <%= link_to "llms.txt", llms_txt_path %> · <%= link_to "OpenAPI 3.1", openapi_path %></span>
+  </div>
   <p class="muted">An API key reads everything you can see here, through the <%= link_to "REST API", api_docs_path %> (<span class="mono"><%= request.base_url %><%= request.script_name %>/api/v1</span>) and the MCP server (<span class="mono"><%= request.base_url %><%= request.script_name %>/mcp</span>). Send it as <span class="mono">Authorization: Bearer …</span>. Keys are read-only and stop working when revoked, when they expire, or when your password changes. Claude on claude.ai or Desktop needs no key: add the MCP endpoint as a custom connector and approve it here.</p>
   <%= form_with url: api_tokens_path, class: "inline token-form" do |f| %>
     <%= f.text_field :name, placeholder: "Key name, e.g. Grafana or Claude Code on laptop", required: true, maxlength: 100 %>

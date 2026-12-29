@@ -108,5 +108,6 @@ class RestApiTest < ActionDispatch::IntegrationTest
     sign_in
     get "/account"
     assert_select "h2", text: "API keys"
+    %w[/docs/api /docs/api.md /llms.txt /api/v1/openapi.json].each { |href| assert_select "a[href='#{href}']" }
   end
 end
