@@ -170,8 +170,10 @@ curl -H "Authorization: Bearer $RUBYAPM_KEY" "https://<host>/api/v1/apps/1/trans
 Endpoints (`:app` is an id or name): `apps`, and under `apps/:app/`:
 `overview`, `timeseries`, `transactions`, `transaction?name=`, `traces/:id`,
 `sql`, `sql/:key`, `slow_queries`, `errors`, `errors/:fingerprint`, `external`,
-`deployments`, `deployments/:id`, `incidents`. The in-app reference
-(`/docs/api`) lists every parameter.
+`deployments`, `deployments/:id`, `incidents`. The reference is public (it
+holds no data) in three forms, all generated from the same definitions:
+`/docs/api` (HTML), `/docs/api.md` and `/llms.txt` (Markdown for AI agents) and
+`/api/v1/openapi.json` (OpenAPI 3.1).
 
 ## MCP server
 

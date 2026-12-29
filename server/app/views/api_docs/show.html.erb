@@ -1,15 +1,24 @@
 <% content_for :title, "API" %>
+<% content_for :head do %>
+  <link rel="alternate" type="text/markdown" href="<%= api_docs_path(format: :md) %>" title="API reference (Markdown)">
+  <link rel="alternate" type="application/json" href="<%= openapi_path %>" title="OpenAPI 3.1">
+<% end %>
 <div class="page-head">
-  <div><h1>REST API</h1><div class="sub">Read-only JSON. The same data as the dashboard and the MCP tools.</div></div>
-  <%= link_to "Your API keys", account_path, class: "button secondary" %>
+  <div><h1>REST API</h1><div class="sub">Read-only JSON. The same data as the dashboard and the MCP server.</div></div>
+  <div class="inline">
+    <%= link_to "Markdown", api_docs_path(format: :md), class: "button secondary" %>
+    <%= link_to "OpenAPI", openapi_path, class: "button secondary" %>
+    <% if signed_in? %><%= link_to "Your API keys", account_path, class: "button" %><% end %>
+  </div>
 </div>
 
 <div class="panel">
   <h2>Authentication</h2>
   <p>Create an API key on your <%= link_to "account page", account_path %> and send it with every request:</p>
   <pre>curl -H "Authorization: Bearer rapm_pat_…" <%= @base %>/api/v1/apps</pre>
-  <p class="muted">Keys belong to you and read everything you can see. A key without a valid token gets <span class="mono">401</span>; more than 600 requests a minute per key get <span class="mono">429</span>. Errors come back as <span class="mono">{"error": "…"}</span> with <span class="mono">400</span> (bad parameter) or <span class="mono">404</span> (unknown app, transaction, trace…). OAuth access tokens from MCP clients work too.</p>
-  <p class="muted"><span class="mono">:app</span> is an app's id or its name (URL-encoded, e.g. <span class="mono">Bunny%20API%20production</span>). Time windows: <span class="mono">range</span> = 30m, 1h, 3h, 6h, 12h, 24h, 3d or 7d (default 1h), or <span class="mono">from</span> and <span class="mono">to</span> as ISO 8601. Times are milliseconds, <span class="mono">rpm</span> is calls per minute. Responses include <span class="mono">url</span> links to the dashboard.</p>
+  <p class="muted">Keys belong to a user and read every app. Errors come back as <span class="mono">{"error": "…"}</span> with <span class="mono">400</span> (bad parameter), <span class="mono">401</span> (missing or invalid key), <span class="mono">404</span> (unknown app, transaction, trace…) or <span class="mono">429</span> (more than 600 requests a minute per key). OAuth access tokens from MCP clients work too.</p>
+  <p class="muted"><span class="mono">{app}</span> is an app's id or its name (URL-encoded). Time windows: <span class="mono">range</span> = <%= Metrics::RANGES.keys.join(", ") %> (default 1h), or <span class="mono">from</span> and <span class="mono">to</span> as ISO 8601. Durations are milliseconds, <span class="mono">rpm</span> is calls per minute. Responses include <span class="mono">url</span> links to the dashboard.</p>
+  <p class="muted">For AI agents and tools: <%= link_to "Markdown", api_docs_path(format: :md) %> (also <%= link_to "/llms.txt", llms_txt_path %>) and <%= link_to "OpenAPI 3.1", openapi_path %>. AI assistants can also use the MCP server at <span class="mono"><%= @base %>/mcp</span>.</p>
 </div>
 
 <div class="panel">
@@ -20,12 +29,12 @@
       <tbody>
         <% @endpoints.each do |e| %>
           <tr>
-            <td class="mono" style="white-space:nowrap"><%= e[:path] %></td>
-            <td><strong><%= e[:title] %></strong><div class="muted"><%= e[:description] %></div></td>
+            <td class="mono" style="white-space:nowrap">/api/v1<%= e.path %></td>
+            <td><strong><%= e.title %></strong><div class="muted"><%= e.description %></div></td>
             <td>
-              <% if e[:params].empty? %><span class="muted">–</span><% end %>
-              <% e[:params].each do |name, spec| %>
-                <div><span class="mono"><%= name %></span><% if spec[:enum] %> <span class="muted"><%= spec[:enum].join(" | ") %></span><% end %></div>
+              <% if e.query_params.empty? %><span class="muted">–</span><% end %>
+              <% e.query_params.each do |name, spec| %>
+                <div><span class="mono"><%= name %></span><% if e.required_query.include?(name.to_s) %> <span class="badge warn">required</span><% end %><% if spec[:enum] %> <span class="muted"><%= spec[:enum].join(" | ") %></span><% end %></div>
               <% end %>
             </td>
           </tr>
@@ -40,7 +49,7 @@
   <pre># Slowest transactions in the last 24 hours
 curl -H "Authorization: Bearer $RUBYAPM_KEY" "<%= @base %>/api/v1/apps/1/transactions?range=24h&amp;sort=p95&amp;limit=10"
 
-# One transaction's breakdown (names contain # and /, so they go in ?name=)
+# One transaction's breakdown (names contain # and /, so URL-encode them)
 curl -H "Authorization: Bearer $RUBYAPM_KEY" "<%= @base %>/api/v1/apps/1/transaction?name=OrdersController%23create"
 
 # Before/after comparison for a deployment (id or revision prefix)

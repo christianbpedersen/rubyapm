@@ -79,11 +79,33 @@ class RestApiTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "the API reference page lists every endpoint" do
-    sign_in
+  test "the API docs are public, in HTML, Markdown and OpenAPI" do
     get "/docs/api"
     assert_response :success
-    ApiDocsController::ENDPOINTS.each { |path, *| assert_includes response.body, path.sub("?name=…", "") }
+    ApiDocs::ENDPOINTS.each { |e| assert_includes response.body, "/api/v1#{e.path}" }
+    assert_select "link[rel=alternate][type='text/markdown']"
+
+    get "/docs/api.md"
+    assert_response :success
+    assert_equal "text/markdown", response.media_type
+    md = response.body
+    ApiDocs::ENDPOINTS.each { |e| assert_includes md, "### GET #{e.path}" }
+    assert_includes md, "Authorization: Bearer"
+    assert_includes md, "- `name` (query, string, required)"
+    refute_match(/\bapm_[a-z_]+/, md, "MCP tool names are translated to REST paths")
+    get "/llms.txt"
+    assert_equal md, response.body
+
+    get "/api/v1/openapi.json"
+    spec = JSON.parse(response.body)
+    assert_equal "3.1.0", spec["openapi"]
+    assert_equal ApiDocs::ENDPOINTS.size, spec["paths"].size
+    trace = spec["paths"]["/apps/{app}/traces/{id}"]["get"]
+    assert_equal %w[app id max_segments], trace["parameters"].map { |p| p["name"] }
+    refute spec["paths"]["/apps/{app}/errors"]["get"]["parameters"].any? { |p| p["name"] == "fingerprint" }
+    assert_equal "bearer", spec["components"]["securitySchemes"]["apiKey"]["scheme"]
+
+    sign_in
     get "/account"
     assert_select "h2", text: "API keys"
   end

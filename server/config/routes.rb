@@ -62,7 +62,10 @@ Rails.application.routes.draw do
       end
     end
   end
-  get "docs/api", to: "api_docs#show", as: :api_docs
+  # Public API docs: HTML, Markdown (also as /llms.txt for AI agents), OpenAPI.
+  get "docs/api(.:format)", to: "api_docs#show", as: :api_docs, constraints: { format: /html|md/ }
+  get "llms.txt", to: "api_docs#llms", as: :llms_txt
+  get "api/v1/openapi.json", to: "api_docs#openapi", as: :openapi
 
   root "apps#index"
   resources :apps, only: %i[index show new create destroy] do
