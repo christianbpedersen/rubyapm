@@ -11,6 +11,7 @@
     <dt>Time</dt><dd><%= @event.ts.strftime("%Y-%m-%d %H:%M:%S.%L UTC") %></dd>
     <dt>Handled</dt><dd><%= @event.data["handled"] == true ? "yes" : "no" %></dd>
     <dt>Transaction</dt><dd><%= tx_link(@event.data["tx_type"].to_s, @event.data["tx"].to_s) %></dd>
+    <% if @trace %><dt>Trace</dt><dd><%= link_to "View trace of this request", app_trace_path(current_app, @trace, **range_params) %></dd><% end %>
     <dt>Host</dt><dd class="mono"><%= @event.hostname.presence || "–" %></dd>
     <dt>URI</dt><dd class="mono"><%= @event.data["uri"].presence || "–" %></dd>
   </dl>

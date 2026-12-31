@@ -278,7 +278,8 @@ class Ingestor
   def insert_traces
     rows = Array(@doc["traces"]).map do |t|
       {
-        app_id: @app.id, ts: Time.at(t["ts"].to_f).utc, tx_type: t["tx_type"].to_s, tx_name: clip(t["tx"]),
+        app_id: @app.id, transaction_id: Trace.normalize_transaction_id(t["transaction_id"]),
+        ts: Time.at(t["ts"].to_f).utc, tx_type: t["tx_type"].to_s, tx_name: clip(t["tx"]),
         duration: t["duration"].to_f, uri: t["uri"]&.to_s&.first(1000), status: t["status"], error_class: t["error"],
         segment_count: t["segments"], hostname: @doc["host"], breakdown: t["breakdown"] || {},
         tree: t["tree"] || [], attrs: t["attributes"] || {}

@@ -34,6 +34,7 @@ class ErrorsController < ApplicationController
     @event = events.find_by!(event_id: params[:event_id])
     @older = events.where("(ts, id) < (?, ?)", @event.ts, @event.id).order(ts: :desc, id: :desc).first
     @newer = events.where("(ts, id) > (?, ?)", @event.ts, @event.id).order(ts: :asc, id: :asc).first
+    @trace = trace_of(@event)
   end
 
   def status
@@ -64,6 +65,13 @@ class ErrorsController < ApplicationController
 
   def load_group
     @group = ErrorGroup.find_by!(app_id: current_app.id, fingerprint: params[:fingerprint])
+  end
+
+  # The stored trace of the request the event happened in, if there is one. A
+  # nil id must not match the traces older agents sent without one.
+  def trace_of(event)
+    id = Trace.normalize_transaction_id(event.data["transaction_id"])
+    Trace.where(app_id: current_app.id, transaction_id: id).pick(:id) if id
   end
 
   def events_of(group)
