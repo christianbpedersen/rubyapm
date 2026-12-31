@@ -1,6 +1,5 @@
 # One row per error occurrence; `data` is the whole event as the agent sent it.
-# if_not_exists: this was first numbered 20261231000001, like two other
-# migrations, so a database loaded from that schema already has the table.
+# Renumbered from a shared version, so the table may already be there.
 class CreateErrorEvents < ActiveRecord::Migration[8.0]
   def change
     create_table :error_events, if_not_exists: true do |t|

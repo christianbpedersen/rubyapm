@@ -1,7 +1,6 @@
 class AddAlertEmails < ActiveRecord::Migration[8.0]
   def up
-    # First numbered 20261231000001, like two other migrations, so a database
-    # loaded from that schema already has both columns, and its own history.
+    # Renumbered from a shared version: do not add or backfill a second time.
     return if column_exists?(:incidents, :notified_via)
 
     add_column :users, :alert_emails, :boolean, null: false, default: true
