@@ -63,8 +63,10 @@ module Api
         event = ErrorEvent.find_by(app_id: app.id, event_id: id) if id.match?(/\A\h{32}\z/)
         return render_error("No such event in this app", :not_found) unless event
 
-        # Everything the agent sent, under the server's id and time, plus the host.
-        render json: event.data.except("id", "ts").merge(id: event.event_id, fingerprint: event.fingerprint, at: event.ts.iso8601(3), host: event.hostname)
+        # Everything the agent sent, under the server's id and time, plus the host,
+        # release and environment.
+        render json: event.data.except("id", "ts").merge(id: event.event_id, fingerprint: event.fingerprint, at: event.ts.iso8601(3), host: event.hostname,
+                                                         release: event.revision, environment: event.environment)
       end
 
       def update_error

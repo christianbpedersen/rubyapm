@@ -31,7 +31,8 @@ module ApiDocs
   EVENT = {
     title: "Error event",
     description: "One occurrence of an error in full: class, message, whole backtrace, transaction, request path, " \
-                 "whether it was handled, host, and its group's fingerprint.",
+                 "whether it was handled, host, release (the deployed revision), environment, " \
+                 "and its group's fingerprint. `release` and `environment` are null when the event has none.",
     properties: {}
   }.freeze
 
