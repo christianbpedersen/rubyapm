@@ -18,19 +18,21 @@
     <%= link_to "All", current_path_with({ assigned: nil }), class: ("active" unless @mine) %>
     <%= link_to "Assigned to me", current_path_with({ assigned: "me" }), class: ("active" if @mine) %>
   </div>
-  <table data-controller="table-sort">
-    <thead><tr><th>Error</th><th>Assignee</th><th class="num">Count</th><th class="num">Transactions</th><th>First seen</th><th>Last seen</th></tr></thead>
-    <tbody>
-      <% @groups.each do |e| %>
-        <tr>
-          <td><%= link_to e[:group].error_class, app_error_path(current_app, e[:group].fingerprint, **range_params), class: "mono" %><% if e[:group].handled %> <span class="badge" title="Caught and reported by the app; the request or job did not fail">handled</span><% end %><% if e[:group].first_seen_at&.after?(24.hours.ago) %> <span class="badge warn" title="First seen less than 24 hours ago">new</span><% end %><div class="muted"><%= truncate(e[:group].message, length: 140) %></div></td>
-          <td><% if e[:group].assignee %><%= e[:group].assignee.display_name %><% else %><span class="muted">–</span><% end %></td>
-          <td class="num"><%= fmt_count(e[:count]) %></td><td class="num"><%= e[:transactions] %></td><% if (first_seen = e[:group].first_seen_at) %><td data-sort-value="<%= first_seen.to_i %>"><%= time_ago(first_seen) %></td><% else %><td><span class="muted">–</span></td><% end %><td data-sort-value="<%= e[:group].last_seen_at.to_i %>"><%= time_ago(e[:group].last_seen_at) %></td>
-        </tr>
-      <% end %>
-      <% if @groups.empty? %><tr><td colspan="6" class="empty">No <%= @status %> errors <%= "assigned to you " if @mine %>in this window.</td></tr><% end %>
-    </tbody>
-  </table>
+  <div class="table-wrap">
+    <table data-controller="table-sort">
+      <thead><tr><th>Error</th><th>Assignee</th><th class="num">Count</th><th class="num">Transactions</th><th>First seen</th><th>Last seen</th></tr></thead>
+      <tbody>
+        <% @groups.each do |e| %>
+          <tr>
+            <td><%= link_to e[:group].error_class, app_error_path(current_app, e[:group].fingerprint, **range_params), class: "mono" %><% if e[:group].handled %> <span class="badge" title="Caught and reported by the app; the request or job did not fail">handled</span><% end %><% if e[:group].first_seen_at&.after?(24.hours.ago) %> <span class="badge warn" title="First seen less than 24 hours ago">new</span><% end %><div class="muted"><%= truncate(e[:group].message, length: 140) %></div></td>
+            <td><% if e[:group].assignee %><%= e[:group].assignee.display_name %><% else %><span class="muted">–</span><% end %></td>
+            <td class="num"><%= fmt_count(e[:count]) %></td><td class="num"><%= e[:transactions] %></td><% if (first_seen = e[:group].first_seen_at) %><td data-sort-value="<%= first_seen.to_i %>"><%= time_ago(first_seen) %></td><% else %><td><span class="muted">–</span></td><% end %><td data-sort-value="<%= e[:group].last_seen_at.to_i %>"><%= time_ago(e[:group].last_seen_at) %></td>
+          </tr>
+        <% end %>
+        <% if @groups.empty? %><tr><td colspan="6" class="empty">No <%= @status %> errors <%= "assigned to you " if @mine %>in this window.</td></tr><% end %>
+      </tbody>
+    </table>
+  </div>
 </div>
 <div class="panel"><div class="panel-head"><h2>Throughput</h2><span class="hint">per minute</span></div>
   <% tp = [{ label: "Web", data: @web_throughput, color: "#6366f1" }] %>

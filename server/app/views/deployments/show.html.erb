@@ -11,7 +11,12 @@
     <% [15, 30, 60, 120].each do |m| %><%= link_to "±#{m}m", app_deployment_path(current_app, @deployment, minutes: m), class: ("active" if m == @minutes) %><% end %>
   </div>
 </div>
-<% b = @cmp.before.summary; a = @cmp.after.summary %>
+<%# A side with no requests has no figures: left blank, its values and changes show "–" instead of zeros. %>
+<% b, a = [ @cmp.before, @cmp.after ].map { |side| side.summary[:count].positive? ? side.summary : { layers: {} } } %>
+<% unless @cmp.ready? %>
+  <% empty = { "before" => b, "after" => a }.filter_map { |name, s| name if s[:count].nil? } %>
+  <div class="callout info">No web requests <%= empty.join(" or ") %> the deploy in the compared window, so there is nothing to compare.</div>
+<% end %>
 <% if @cmp.coarse? %>
   <div class="callout info">This deploy is older than the minute-level retention, so whole hours are compared (the hour containing the deploy is left out).</div>
 <% end %>
@@ -33,8 +38,8 @@
       <tr><td>Error rate</td><td class="num"><%= fmt_pct(b[:error_rate], 2) %></td><td class="num"><%= fmt_pct(a[:error_rate], 2) %></td><td class="num"><%= render "deployments/delta", before: b[:error_rate], after: a[:error_rate], kind: :pct %></td></tr>
       <tr><td>Apdex</td><td class="num"><%= b[:apdex] ? format("%.2f", b[:apdex]) : "–" %></td><td class="num"><%= a[:apdex] ? format("%.2f", a[:apdex]) : "–" %></td><td class="num"><%= render "deployments/delta", before: b[:apdex], after: a[:apdex], kind: :apdex, lower_is_better: false %></td></tr>
       <% Metrics::LAYERS.each do |l| %>
-        <% bv = b[:layers][l[:key]].to_f; av = a[:layers][l[:key]].to_f %>
-        <% next if bv < 0.05 && av < 0.05 %>
+        <% bv = b[:layers][l[:key]]; av = a[:layers][l[:key]] %>
+        <% next if bv.to_f < 0.05 && av.to_f < 0.05 %>
         <tr><td><%= layer_dot(l[:key]) %><%= l[:label] %> <span class="muted">per request</span></td><td class="num"><%= fmt_ms(bv) %></td><td class="num"><%= fmt_ms(av) %></td><td class="num"><%= render "deployments/delta", before: bv, after: av, kind: :ms %></td></tr>
       <% end %>
     </tbody>

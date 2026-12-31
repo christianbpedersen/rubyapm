@@ -17,23 +17,27 @@
   <div class="panel">
     <div class="panel-head"><h2>Time by layer</h2></div>
     <% b = @trace.breakdown.transform_values(&:to_f) %>
-    <table data-controller="table-sort"><tbody>
-      <% Metrics::LAYERS.each do |l| %>
-        <% v = b[l[:key]].to_f %><% next if v < 0.05 %>
-        <tr><td><%= layer_dot(l[:key]) %><%= l[:label] %></td><td class="num"><%= fmt_ms(v) %></td><td class="num"><%= share_bar(v / @total, l[:color]) %></td></tr>
-      <% end %>
-    </tbody></table>
+    <div class="table-wrap">
+      <table data-controller="table-sort"><tbody>
+        <% Metrics::LAYERS.each do |l| %>
+          <% v = b[l[:key]].to_f %><% next if v < 0.05 %>
+          <tr><td><%= layer_dot(l[:key]) %><%= l[:label] %></td><td class="num"><%= fmt_ms(v) %></td><td class="num"><%= share_bar(v / @total, l[:color]) %></td></tr>
+        <% end %>
+      </tbody></table>
+    </div>
   </div>
   <div class="panel">
     <div class="panel-head"><h2>Repeated queries</h2><span class="hint">likely N+1</span></div>
     <% repeated = @sql_counts.select { |_, c| c > 1 }.sort_by { |_, c| -c } %>
-    <table data-controller="table-sort"><tbody>
-      <% repeated.first(8).each do |key, c| %>
-        <% row = @rows.find { |r| r[:attrs]&.dig("key") == key } %>
-        <tr><td class="sql-cell"><%= link_to sql_snippet(row[:attrs]["sql"], 100), app_sql_path(current_app, key, **range_params) %></td><td class="num"><span class="badge <%= c >= 10 ? 'nplus1' : 'warn' %>"><%= c %>×</span></td></tr>
-      <% end %>
-      <% if repeated.empty? %><tr><td class="empty">No statement ran more than once.</td></tr><% end %>
-    </tbody></table>
+    <div class="table-wrap">
+      <table data-controller="table-sort"><tbody>
+        <% repeated.first(8).each do |key, c| %>
+          <% row = @rows.find { |r| r[:attrs]&.dig("key") == key } %>
+          <tr><td class="sql-cell"><%= link_to sql_snippet(row[:attrs]["sql"], 100), app_sql_path(current_app, key, **range_params) %></td><td class="num"><span class="badge <%= c >= 10 ? 'nplus1' : 'warn' %>"><%= c %>×</span></td></tr>
+        <% end %>
+        <% if repeated.empty? %><tr><td class="empty">No statement ran more than once.</td></tr><% end %>
+      </tbody></table>
+    </div>
   </div>
 </div>
 <% if @trace.attrs.present? %>

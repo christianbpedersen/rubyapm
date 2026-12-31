@@ -4,7 +4,8 @@ module ApplicationHelper
   end
 
   def fmt_rpm(rpm)
-    return "0" if rpm.nil? || rpm.zero?
+    return "–" if rpm.nil?
+    return "0" if rpm.zero?
     if rpm >= 1000 then "#{number_with_delimiter(rpm.round)} rpm"
     elsif rpm >= 10 then "#{rpm.round} rpm"
     else "#{rpm.round(2)} rpm"

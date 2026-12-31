@@ -274,7 +274,15 @@ button, .button, input[type=submit] {
   .nav-title { display: none; }
   .nav-link { padding: 5px 8px; }
   .topbar { flex-wrap: wrap; padding: 8px 16px; position: static; }
-  .topbar-right { width: 100%; justify-content: space-between; margin-left: 0; }
+  .topbar-right { width: 100%; justify-content: space-between; margin-left: 0; flex-wrap: wrap; }
+  .range-picker { flex-wrap: wrap; }
+  .user-menu { min-width: 0; }
+  .user-menu a:last-child { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .page-head > div { min-width: 0; overflow-wrap: anywhere; }
+  /* Tables scroll, so code names need not be squeezed into a few characters a line. */
+  .table-wrap td > a.mono { display: inline-block; min-width: 24ch; }
+  /* Tiles are narrow here: wrap an error class or a time rather than cut it off. */
+  .tile .value, .tile .value .badge { white-space: normal; overflow-wrap: anywhere; }
   .content { padding: 14px 16px 32px; }
   .grid.three { grid-template-columns: 1fr; }
   .wf-row { grid-template-columns: 1fr 64px; }

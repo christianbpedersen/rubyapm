@@ -74,19 +74,21 @@
 <% if @slow_queries.any? %>
 <div class="panel">
   <div class="panel-head"><h2>Slow query samples</h2></div>
-  <table data-controller="table-sort">
-    <thead><tr><th>When</th><th>Statement</th><th>Called from</th><th class="num">Duration</th></tr></thead>
-    <tbody>
-      <% @slow_queries.each do |q| %>
-        <tr>
-          <td data-sort-value="<%= q.ts.to_f %>"><%= link_to local_time(q.ts, :time), app_slow_query_path(current_app, q, **range_params) %></td>
-          <td class="sql-cell"><%= sql_snippet(@statements[q.key]&.sql, 110) %></td>
-          <td class="mono muted"><%= q.location %></td>
-          <td class="num"><%= fmt_ms(q.duration) %></td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
+  <div class="table-wrap">
+    <table data-controller="table-sort">
+      <thead><tr><th>When</th><th>Statement</th><th>Called from</th><th class="num">Duration</th></tr></thead>
+      <tbody>
+        <% @slow_queries.each do |q| %>
+          <tr>
+            <td data-sort-value="<%= q.ts.to_f %>"><%= link_to local_time(q.ts, :time), app_slow_query_path(current_app, q, **range_params) %></td>
+            <td class="sql-cell"><%= sql_snippet(@statements[q.key]&.sql, 110) %></td>
+            <td class="mono muted"><%= q.location %></td>
+            <td class="num"><%= fmt_ms(q.duration) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
 </div>
 <% end %>
 
@@ -97,11 +99,13 @@
   </div>
   <div class="panel">
     <div class="panel-head"><h2>Errors</h2></div>
-    <table data-controller="table-sort"><tbody>
-      <% @errors.each do |e| %>
-        <tr><td><%= link_to e[:group].error_class, app_error_path(current_app, e[:group].fingerprint, **range_params), class: "mono" %><div class="muted"><%= truncate(e[:group].message, length: 100) %></div></td><td class="num"><%= fmt_count(e[:count]) %></td></tr>
-      <% end %>
-      <% if @errors.empty? %><tr><td class="empty">No unresolved errors in this window.</td></tr><% end %>
-    </tbody></table>
+    <div class="table-wrap">
+      <table data-controller="table-sort"><tbody>
+        <% @errors.each do |e| %>
+          <tr><td><%= link_to e[:group].error_class, app_error_path(current_app, e[:group].fingerprint, **range_params), class: "mono" %><div class="muted"><%= truncate(e[:group].message, length: 100) %></div></td><td class="num"><%= fmt_count(e[:count]) %></td></tr>
+        <% end %>
+        <% if @errors.empty? %><tr><td class="empty">No unresolved errors in this window.</td></tr><% end %>
+      </tbody></table>
+    </div>
   </div>
 </div>
