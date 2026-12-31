@@ -487,8 +487,11 @@ class Metrics
 
   # --- errors -------------------------------------------------------------
 
-  def error_groups(tx_type: nil, tx_name: nil)
+  # +status+ narrows to groups in that state (before the limit, so busy
+  # groups in other states can't crowd them out).
+  def error_groups(tx_type: nil, tx_name: nil, status: nil)
     s = ErrorRollup.where(app_id: app.id, ts: ts_range)
+    s = s.where(fingerprint: ErrorGroup.where(app_id: app.id, status: status).select(:fingerprint)) if status
     s = s.where(tx_type: tx_type) if tx_type.present?
     s = s.where(tx_name: tx_name) if tx_name.present?
     counts = s.group(:fingerprint).order(Arel.sql("sum(count) DESC")).limit(200).pluck(:fingerprint, Arel.sql("sum(count), count(DISTINCT tx_name)"))

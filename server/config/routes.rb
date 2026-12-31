@@ -84,7 +84,9 @@ Rails.application.routes.draw do
     get "external", to: "external#index", as: :external
     get "external/:service", to: "external#show", as: :external_host, constraints: { service: %r{[^/]+} }
     get "graphql", to: "graphql#index", as: :graphql
-    resources :errors, only: %i[index show], param: :fingerprint
+    resources :errors, only: %i[index show], param: :fingerprint do
+      patch :status, on: :member
+    end
     get "hosts", to: "hosts#index", as: :hosts
     resources :alerts, except: :show
     resources :deployments, only: %i[index show]

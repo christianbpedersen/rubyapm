@@ -1,18 +1,34 @@
 class ErrorsController < ApplicationController
   before_action :load_app
 
+  before_action :load_group, only: %i[show status]
+
   def index
-    @groups = metrics.error_groups
+    @status = ErrorGroup::STATUSES.include?(params[:status]) ? params[:status] : "unresolved"
+    @groups = metrics.error_groups(status: @status)
     @series = metrics.error_series
     @summary = metrics.summary(metrics.app_scope)
   end
 
   def show
-    @group = ErrorGroup.find_by!(app_id: current_app.id, fingerprint: params[:fingerprint])
+    @status_changes = @group.status_changes.order(created_at: :desc, id: :desc)
     @series = metrics.error_series(fingerprint: @group.fingerprint)
     @by_tx = ErrorRollup.where(app_id: current_app.id, fingerprint: @group.fingerprint, ts: metrics.from..metrics.to)
                         .group(:tx_type, :tx_name).order(Arel.sql("sum(count) DESC")).pluck(:tx_type, :tx_name, Arel.sql("sum(count)"))
     @traces = Trace.where(app_id: current_app.id, error_class: @group.error_class, tx_name: @by_tx.map { |r| r[1] })
                    .where(ts: metrics.from..metrics.to).order(ts: :desc).limit(10)
+  end
+
+  def status
+    return head :unprocessable_entity unless ErrorGroup::STATUSES.include?(params[:to])
+
+    @group.change_status!(params[:to], by: current_user)
+    redirect_to app_error_path(current_app, @group.fingerprint, **range_params), status: :see_other
+  end
+
+  private
+
+  def load_group
+    @group = ErrorGroup.find_by!(app_id: current_app.id, fingerprint: params[:fingerprint])
   end
 end

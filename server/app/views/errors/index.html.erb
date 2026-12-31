@@ -4,10 +4,15 @@
 <div class="tiles">
   <div class="tile"><div class="label">Errors</div><div class="value"><%= fmt_count(@summary[:errors]) %></div></div>
   <div class="tile"><div class="label">Error rate</div><div class="value"><%= fmt_pct(@summary[:error_rate], 2) %></div></div>
-  <div class="tile"><div class="label">Groups</div><div class="value"><%= @groups.size %></div></div>
+  <div class="tile"><div class="label"><%= @status.capitalize %> groups</div><div class="value"><%= @groups.size %></div></div>
 </div>
 <div class="panel"><div class="panel-head"><h2>Errors over time</h2></div>
   <%= chart(type: "bar", unit: "count", height: 180, series: [{ label: "Errors", data: @series, color: "#ef4444" }]) %></div>
+<div class="tabs">
+  <% ErrorGroup::STATUSES.each do |s| %>
+    <%= link_to s.capitalize, current_path_with({ status: s }), class: ("active" if s == @status) %>
+  <% end %>
+</div>
 <div class="panel">
   <table data-controller="table-sort">
     <thead><tr><th>Error</th><th class="num">Count</th><th class="num">Transactions</th><th>Last seen</th></tr></thead>
@@ -18,7 +23,7 @@
           <td class="num"><%= fmt_count(e[:count]) %></td><td class="num"><%= e[:transactions] %></td><td data-sort-value="<%= e[:group].last_seen_at.to_i %>"><%= time_ago(e[:group].last_seen_at) %></td>
         </tr>
       <% end %>
-      <% if @groups.empty? %><tr><td colspan="4" class="empty">No errors in this window.</td></tr><% end %>
+      <% if @groups.empty? %><tr><td colspan="4" class="empty">No <%= @status %> errors in this window.</td></tr><% end %>
     </tbody>
   </table>
 </div>
