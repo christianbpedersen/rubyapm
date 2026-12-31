@@ -416,7 +416,8 @@ CREATE TABLE public.incidents (
     last_value double precision,
     notify_error character varying,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    notified_via character varying
 );
 
 
@@ -910,7 +911,8 @@ CREATE TABLE public.users (
     last_sign_in_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    last_sign_in_via character varying
+    last_sign_in_via character varying,
+    alert_emails boolean DEFAULT true NOT NULL
 );
 
 
