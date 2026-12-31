@@ -79,7 +79,7 @@
     <tbody>
       <% @slow_queries.each do |q| %>
         <tr>
-          <td data-sort-value="<%= q.ts.to_f %>"><%= link_to q.ts.strftime("%H:%M:%S"), app_slow_query_path(current_app, q, **range_params) %></td>
+          <td data-sort-value="<%= q.ts.to_f %>"><%= link_to local_time(q.ts, :time), app_slow_query_path(current_app, q, **range_params) %></td>
           <td class="sql-cell"><%= sql_snippet(@statements[q.key]&.sql, 110) %></td>
           <td class="mono muted"><%= q.location %></td>
           <td class="num"><%= fmt_ms(q.duration) %></td>

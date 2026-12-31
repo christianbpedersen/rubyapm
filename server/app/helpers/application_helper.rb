@@ -148,6 +148,22 @@ module ApplicationHelper
     end
   end
 
+  # Layouts for local_time; local_time_controller.js has the same set.
+  CLOCK_FORMATS = {
+    time: "%H:%M:%S", minute: "%H:%M", day_minute: "%b %-d %H:%M", month_time: "%m-%d %H:%M:%S",
+    date_time: "%Y-%m-%d %H:%M:%S", date_time_ms: "%Y-%m-%d %H:%M:%S.%L"
+  }.freeze
+
+  # A clock time in the viewer's time zone. The server does not know the zone,
+  # so it renders UTC and the local-time controller rewrites it in the browser.
+  # +until_time+ makes it a range ending at that hour and minute.
+  def local_time(time, format, until_time: nil)
+    text = time.utc.strftime(CLOCK_FORMATS.fetch(format))
+    text += "–#{until_time.utc.strftime(CLOCK_FORMATS[:minute])}" if until_time
+    tag.time("#{text} UTC", datetime: time.utc.iso8601(3),
+             data: { controller: "local-time", local_time_format_value: format, local_time_until_value: until_time&.utc&.iso8601(3) }.compact)
+  end
+
   def time_ago(t)
     return "never" unless t
     "#{time_ago_in_words(t)} ago"

@@ -10,7 +10,7 @@
       <% @deployments.each do |d| %>
         <% c = @comparisons[d.id] %>
         <tr>
-          <td data-sort-value="<%= d.deployed_at.to_i %>"><%= d.deployed_at.strftime("%b %-d %H:%M UTC") %> <span class="muted">(<%= time_ago(d.deployed_at) %>)</span></td>
+          <td data-sort-value="<%= d.deployed_at.to_i %>"><%= local_time d.deployed_at, :day_minute %> <span class="muted">(<%= time_ago(d.deployed_at) %>)</span></td>
           <td class="mono"><%= d.revision %></td>
           <% if c&.ready? %>
             <td class="num"><%= fmt_ms(c.before.summary[:avg]) %> → <%= fmt_ms(c.after.summary[:avg]) %> <%= render "deployments/delta", before: c.before.summary[:avg], after: c.after.summary[:avg], kind: :ms %></td>
