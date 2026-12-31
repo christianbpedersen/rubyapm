@@ -32,20 +32,22 @@
     <h2>API keys</h2>
     <span class="hint">Docs: <%= link_to "API reference", api_docs_path %> · <%= link_to "Markdown for AI agents", api_docs_path(format: :md) %> · <%= link_to "llms.txt", llms_txt_path %> · <%= link_to "OpenAPI 3.1", openapi_path %></span>
   </div>
-  <p class="muted">An API key reads everything you can see here, through the <%= link_to "REST API", api_docs_path %> (<span class="mono"><%= request.base_url %><%= request.script_name %>/api/v1</span>) and the MCP server (<span class="mono"><%= request.base_url %><%= request.script_name %>/mcp</span>). Send it as <span class="mono">Authorization: Bearer …</span>. Keys are read-only and stop working when revoked, when they expire, or when your password changes. Claude on claude.ai or Desktop needs no key: add the MCP endpoint as a custom connector and approve it here.</p>
+  <p class="muted">An API key reads everything you can see here, through the <%= link_to "REST API", api_docs_path %> (<span class="mono"><%= request.base_url %><%= request.script_name %>/api/v1</span>) and the MCP server (<span class="mono"><%= request.base_url %><%= request.script_name %>/mcp</span>). Send it as <span class="mono">Authorization: Bearer …</span>. Keys are read-only unless you allow write access, which lets them change error statuses in your name through the REST API. They stop working when revoked, when they expire, or when your password changes. Claude on claude.ai or Desktop needs no key: add the MCP endpoint as a custom connector and approve it here.</p>
   <%= form_with url: api_tokens_path, class: "inline token-form" do |f| %>
     <%= f.text_field :name, placeholder: "Key name, e.g. Grafana or Claude Code on laptop", required: true, maxlength: 100 %>
     <%= f.select :expires, [["Expires in 30 days", "30"], ["Expires in 90 days", "90"], ["Expires in a year", "365"], ["Never expires", "never"]], selected: "90" %>
+    <label><%= f.check_box :write_access, { checked: false, include_hidden: false }, "1" %> Write access (change error status)</label>
     <%= f.submit "Create API key" %>
   <% end %>
   <% if @tokens.any? %>
     <div class="table-wrap">
       <table data-controller="table-sort">
-        <thead><tr><th>Key</th><th>Created</th><th>Last used</th><th>Expires</th><th></th></tr></thead>
+        <thead><tr><th>Key</th><th>Access</th><th>Created</th><th>Last used</th><th>Expires</th><th></th></tr></thead>
         <tbody>
           <% @tokens.each do |t| %>
             <tr class="<%= 'muted' if t.expired? %>">
               <td><%= t.name %></td>
+              <td><%= t.write_access? ? "Read and write" : "Read-only" %></td>
               <td data-sort-value="<%= t.created_at.to_i %>"><%= time_ago(t.created_at) %></td>
               <td data-sort-value="<%= t.last_used_at.to_i %>"><%= t.last_used_at ? time_ago(t.last_used_at) : "never" %></td>
               <td data-sort-value="<%= t.expires_at.to_i %>"><%= t.expires_at ? (t.expired? ? "expired" : t.expires_at.strftime("%b %-d, %Y")) : "never" %></td>

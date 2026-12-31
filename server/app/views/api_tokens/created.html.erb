@@ -6,6 +6,7 @@
     <input type="text" readonly value="<%= @token.token %>" data-copy-target="source" class="mono" aria-label="API token">
     <button type="button" data-action="copy#copy" data-copy-target="button">Copy</button>
   </div>
+  <% if @token.write_access? %><p>This key has write access: it can change error statuses, recorded under your name.</p><% end %>
   <p>Call the REST API (<%= link_to "reference", api_docs_path %>):</p>
   <pre>curl -H "Authorization: Bearer <%= @token.token %>" <%= @mcp_url.delete_suffix("/mcp") %>/api/v1/apps</pre>
   <p>Add RubyAPM to Claude Code:</p>

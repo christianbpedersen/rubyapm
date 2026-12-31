@@ -39,7 +39,7 @@ Rails.application.routes.draw do
     namespace :v1 do
       post "ingest", to: "ingest#create"
 
-      # Read-only REST API (Api::V1::DataController). :app_id is an app id or
+      # REST API (Api::V1::DataController). :app_id is an app id or
       # name; transaction names go in ?name= because they contain / and #.
       scope controller: :data, format: false do
         get "apps", action: :apps
@@ -54,6 +54,9 @@ Rails.application.routes.draw do
           get "slow_queries", action: :slow_queries
           get "errors", action: :errors
           get "errors/:fingerprint", action: :error
+          patch "errors/:fingerprint", action: :update_error
+          get "errors/:fingerprint/events", action: :error_events
+          get "events/:id", action: :error_event
           get "external", action: :external
           get "deployments", action: :deployments
           get "deployments/:id", action: :deployment

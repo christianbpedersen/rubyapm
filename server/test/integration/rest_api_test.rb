@@ -1,6 +1,6 @@
 require "test_helper"
 
-# The read-only REST API, authenticated with a user's API key.
+# The REST API, authenticated with a user's API key.
 class RestApiTest < ActionDispatch::IntegrationTest
   include AgentHelpers
 
