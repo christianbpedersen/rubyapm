@@ -47,7 +47,7 @@ class AlertsTest < ActionDispatch::IntegrationTest
 
   test "opens, updates and resolves an incident and notifies the webhook" do
     app = App.create!(name: "AlertApp", api_key: "nf_alert")
-    assert_equal 3, app.alert_policies.count, "default policies"
+    assert_equal 4, app.alert_policies.count, "default policies"
     with_webhook_receiver do |url, bodies|
       policy = app.alert_policies.create!(name: "Checkout slow", metric: "p95", tx_name: "OrdersController#create",
                                           comparison: "above", threshold: 1000, window_minutes: 3, min_samples: 10,
@@ -94,7 +94,7 @@ class AlertsTest < ActionDispatch::IntegrationTest
     app = App.create!(name: "Quiet", api_key: "nf_quiet")
     now = Time.current
     minute_rows(app, now, 5, duration: 3000, errors: 5)
-    apdex, errors, p95 = app.alert_policies.order(:name).to_a.values_at(0, 1, 2)
+    apdex, errors, p95 = ["Web Apdex low", "Web error rate high", "Web p95 slow"].map { |n| app.alert_policies.find_by!(name: n) }
     [apdex, errors, p95].each { |p| AlertEvaluator.new(p, now: now).evaluate }
     assert apdex.reload.open_incident, "apdex 0 < 0.85"
     assert errors.reload.open_incident, "25% errors > 5%"
@@ -104,6 +104,48 @@ class AlertsTest < ActionDispatch::IntegrationTest
     p95.open_incident.update!(closed_at: now)
     AlertEvaluator.new(p95, now: now + 1).evaluate
     assert_nil p95.reload.open_incident, "below min_samples"
+  end
+
+  test "the not reporting alert is built in: fixed condition, no duplicate, not deletable" do
+    app = App.create!(name: "BuiltIn", api_key: "nf_builtin")
+    policy = app.alert_policies.find_by!(metric: "not_reporting")
+    patch "/apps/#{app.id}/alerts/#{policy.id}", params: { alert_policy: { threshold: 99, window_minutes: 60 } }
+    assert_equal [ 5, 5 ], [ policy.reload.threshold, policy.window_minutes ]
+    patch "/apps/#{app.id}/alerts/#{policy.id}", params: { alert_policy: { metric: "p95" } }
+    assert_response :unprocessable_entity
+    assert_not app.alert_policies.new(name: "Again", metric: "not_reporting", threshold: 5).valid?
+    delete "/apps/#{app.id}/alerts/#{policy.id}"
+    assert AlertPolicy.exists?(policy.id)
+  end
+
+  test "no not reporting incident while the web server has not been up for 5 minutes" do
+    app = App.create!(name: "AfterDeploy", api_key: "nf_deploy")
+    app.update_columns(last_seen_at: 1.hour.ago)
+    policy = app.alert_policies.find_by!(metric: "not_reporting")
+    now = Time.current
+    web = Heartbeat.create!(name: "web", since: now - 1.hour, beat_at: now - 10.minutes) # down
+    AlertEvaluator.new(policy, now: now, alerts_since: now - 1.hour).evaluate
+    web.update!(since: now - 1.minute, beat_at: now) # just restarted
+    AlertEvaluator.new(policy, now: now, alerts_since: now - 1.hour).evaluate
+    assert_nil policy.open_incident
+
+    web.update!(since: now - 6.minutes)
+    AlertEvaluator.new(policy, now: now, alerts_since: now - 1.hour).evaluate
+    assert policy.open_incident
+  end
+
+  test "a returning app does not resolve on an empty window" do
+    app = App.create!(name: "Returning", api_key: "nf_returning")
+    policy = app.alert_policies.find_by!(name: "Web error rate high")
+    incident = policy.incidents.create!(app: app, opened_at: 1.hour.ago, threshold: 5, opened_value: 80)
+    now = Time.current
+    app.update_columns(last_seen_at: now, reporting_since: now - 1.minute)
+    AlertEvaluator.new(policy.reload, now: now).evaluate
+    assert incident.reload.open?, "back for a minute, no complete data yet"
+
+    app.update_columns(reporting_since: now - 10.minutes)
+    AlertEvaluator.new(policy.reload, now: now).evaluate
+    assert_not incident.reload.open?
   end
 
   test "regenerate key and delete app with its data" do

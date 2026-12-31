@@ -130,6 +130,11 @@ counted inside the ActiveRecord segments).
   minutes, with incidents that open and resolve. Each policy can post to a
   Slack-compatible webhook, and with SMTP configured every user is emailed too
   (see [server/README.md](server/README.md)). New apps get three defaults.
+- Not reporting: an app that has reported before and then sends nothing for 5
+  minutes gets an "App not reporting" incident (every app has this policy; set
+  its webhook or turn it off under Alerts). While an app is silent its other
+  incidents stay open; only throughput policies read silence as 0 rpm. After a
+  server restart, apps get 5 minutes to report first.
 - Deployments: the first time an agent reports a new revision it is
   recorded as a deploy, drawn on every chart, and compared before/after
   (app-wide and per transaction, with overlapping incidents called out).

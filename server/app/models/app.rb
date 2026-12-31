@@ -1,4 +1,8 @@
 class App < ApplicationRecord
+  # An agent posts every few seconds even when idle, so this much silence means
+  # the app is down or cut off.
+  SILENT_AFTER = 5.minutes
+
   has_many :hosts, dependent: :delete_all
   has_many :alert_policies, dependent: :destroy
   has_many :incidents, dependent: :delete_all
@@ -18,6 +22,9 @@ class App < ApplicationRecord
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
     find_by(api_key: api_key)
   end
+
+  # Reported before, but not lately.
+  def silent? = last_seen_at.present? && last_seen_at <= SILENT_AFTER.ago
 
   def to_param = "#{id}-#{name.parameterize}"
 

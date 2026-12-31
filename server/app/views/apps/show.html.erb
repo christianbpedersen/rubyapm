@@ -10,8 +10,9 @@
   </div>
 </div>
 
+<%= render "shared/silent_app" %>
 <% current_app.incidents.open.includes(:alert_policy).each do |i| %>
-  <div class="callout bad"><strong><%= i.alert_policy.name %></strong> — open since <%= time_ago(i.opened_at) %>, now <%= i.alert_policy.format_value(i.last_value) %> · <%= link_to "investigate →", incident_drilldown_path(i) %></div>
+  <div class="callout bad"><strong><%= i.alert_policy.name %></strong> — open since <%= time_ago(i.opened_at) %>, <%= i.alert_policy.not_reporting? ? "no data since #{time_ago(current_app.last_seen_at)}" : "now #{i.alert_policy.format_value(i.last_value)}" %> · <%= link_to "investigate →", incident_drilldown_path(i) %></div>
 <% end %>
 <%= render "shared/tiles", summary: @summary, noun: (@type == "job" ? "jobs" : "requests") %>
 

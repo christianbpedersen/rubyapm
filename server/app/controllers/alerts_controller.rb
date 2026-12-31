@@ -37,6 +37,10 @@ class AlertsController < ApplicationController
   end
 
   def destroy
+    if @policy.not_reporting?
+      return redirect_to(app_alerts_path(current_app), alert: "This alert is built in. Turn it off instead of deleting it.")
+    end
+
     @policy.destroy
     redirect_to app_alerts_path(current_app), notice: "Alert “#{@policy.name}” deleted."
   end

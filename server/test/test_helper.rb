@@ -11,6 +11,10 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
+    # Tests that boot a real server commit its heartbeats to this worker's
+    # database, where a stale "web" one would read as "the server is down".
+    setup { Heartbeat.delete_all }
+
     # Add more helper methods to be used by all tests here...
   end
 end

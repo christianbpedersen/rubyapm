@@ -1,0 +1,3 @@
+<% if current_app.silent? %>
+  <div class="callout bad"><strong>No data from this app.</strong> The last payload arrived <%= time_ago(current_app.last_seen_at) %>.</div>
+<% end %>

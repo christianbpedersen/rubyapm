@@ -6,6 +6,8 @@ class Ingestor
   CATEGORIES = %w[middleware controller view activerecord database external cache custom job graphql].freeze
   HIST_SIZE = 56
   MAX_NAME = 255
+  # A pause between payloads longer than this starts a new run (apps.reporting_since).
+  REPORTING_BREAK = 2.minutes
 
   class InvalidPayload < StandardError; end
 
@@ -73,6 +75,7 @@ class Ingestor
       upsert_runtime
       # Apdex is scored by the agent, so the app's T must match what it used.
       attrs = { last_seen_at: Time.current }
+      attrs[:reporting_since] = Time.current if @app.last_seen_at.nil? || @app.last_seen_at < REPORTING_BREAK.ago
       attrs[:apdex_t] = @doc["apdex_t"].to_f if @doc["apdex_t"].to_f.positive?
       @app.update_columns(attrs)
     end

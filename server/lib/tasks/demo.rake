@@ -80,6 +80,7 @@ namespace :rubyapm do
       Deployment.create!(app_id: demo.id, revision: rev, deployed_at: start + (i + 1) * 2.days + 3.hours, hostname: "deploy")
     end
     demo.update!(last_seen_at: Time.current)
+    demo.alert_policies.where(metric: "not_reporting").update_all(enabled: false) # no agent reports for it
     puts "Demo app ##{demo.id}: #{demo.name}"
   end
 end
