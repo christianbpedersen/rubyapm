@@ -11,6 +11,22 @@ module ApplicationHelper
     end
   end
 
+  # When a breadcrumb happened, seen from its error: "-1.2s".
+  def fmt_before_error(ts, error_ts)
+    return "–" unless ts.is_a?(Numeric)
+
+    seconds = ts - error_ts.to_f
+    "#{seconds.positive? ? '+' : '-'}#{format('%.1f', seconds.abs)}s"
+  end
+
+  BREADCRUMB_BADGES = { "warn" => "warn", "warning" => "warn", "error" => "bad", "fatal" => "bad" }.freeze
+
+  # Only warnings and above are marked.
+  def breadcrumb_badge(level)
+    klass = BREADCRUMB_BADGES[level.to_s]
+    tag.span(level, class: "badge #{klass}") if klass
+  end
+
   def fmt_pct(fraction, digits = 1)
     return "–" if fraction.nil?
     "#{(fraction * 100).round(digits)}%"

@@ -15,3 +15,27 @@
     <dt>URI</dt><dd class="mono"><%= @event.data["uri"].presence || "–" %></dd>
   </dl>
 </div>
+<% breadcrumbs = Array.wrap(@event.data["breadcrumbs"]).grep(Hash).last(50) %>
+<% if breadcrumbs.any? %>
+  <div class="panel">
+    <h2>Breadcrumbs</h2>
+    <table class="breadcrumbs">
+      <thead><tr><th>Before error</th><th>Category</th><th>What happened</th></tr></thead>
+      <tbody>
+        <% breadcrumbs.each do |crumb| %>
+          <tr>
+            <td class="mono when"><%= fmt_before_error(crumb["ts"], @event.data["ts"] || @event.ts) %></td>
+            <td><%= crumb["category"] %></td>
+            <td class="what">
+              <%= breadcrumb_badge(crumb["level"]) %>
+              <span class="mono"><%= crumb["message"] %></span>
+              <% if crumb["data"].present? %>
+                <details><summary>data</summary><pre><%= JSON.pretty_generate(crumb["data"]) %></pre></details>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

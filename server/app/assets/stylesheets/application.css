@@ -361,3 +361,8 @@ textarea { padding: 8px 10px; border: 1px solid var(--border); border-radius: va
 .form-panel h2 + .form-grid, .form-panel h2 + p { margin-top: 0; }
 .form-panel .kv + h2, .form-panel .form-grid + h2 { margin-top: 18px; }
 .form-panel .kv { margin-bottom: 6px; }
+.breadcrumbs td { vertical-align: top; }
+.breadcrumbs .when { white-space: nowrap; text-align: right; color: var(--text-2); width: 1%; }
+.breadcrumbs .what { word-break: break-word; }
+.breadcrumbs summary { cursor: pointer; color: var(--text-3); font-size: 12px; }
+.breadcrumbs pre { margin: 4px 0 0; font-size: 12px; white-space: pre-wrap; }

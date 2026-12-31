@@ -30,7 +30,7 @@ module ApiDocs
   }.freeze
   EVENT = {
     title: "Error event",
-    description: "One occurrence of an error in full: class, message, whole backtrace, transaction, request path, " \
+    description: "One occurrence of an error in full: class, message, whole backtrace, breadcrumbs, transaction, request path, " \
                  "whether it was handled, host, and its group's fingerprint.",
     properties: {}
   }.freeze
