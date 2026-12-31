@@ -48,6 +48,7 @@ class Ingestor
       upsert(SegmentRollup, seg_rows.values, %i[app_id ts tx_type tx_name name], <<~SQL)
         count = segment_rollups.count + EXCLUDED.count, txns = segment_rollups.txns + EXCLUDED.txns,
         total = segment_rollups.total + EXCLUDED.total, excl = segment_rollups.excl + EXCLUDED.excl,
+        failed = segment_rollups.failed + EXCLUDED.failed,
         min = LEAST(segment_rollups.min, EXCLUDED.min), max = GREATEST(segment_rollups.max, EXCLUDED.max)
       SQL
       upsert(SqlStatement, statements.values, %i[app_id key], <<~SQL)
@@ -148,12 +149,13 @@ class Ingestor
       sname = clip(s["name"])
       seg = seg_rows[[ts, type, name, sname]] ||= {
         app_id: @app.id, ts: ts, tx_type: type, tx_name: name, name: sname, category: s["cat"].to_s,
-        count: 0, txns: 0, total: 0.0, excl: 0.0, min: nil, max: nil
+        count: 0, txns: 0, total: 0.0, excl: 0.0, failed: 0, min: nil, max: nil
       }
       seg[:count] += s["count"].to_i
       seg[:txns] += s["txns"].to_i
       seg[:total] += s["total"].to_f
       seg[:excl] += s["excl"].to_f
+      seg[:failed] += s["failed"].to_i # absent from older agents
       seg[:min] = [seg[:min], s["min"]&.to_f].compact.min
       seg[:max] = [seg[:max], s["max"]&.to_f].compact.max
     end

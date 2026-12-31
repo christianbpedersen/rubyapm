@@ -236,15 +236,15 @@ class Metrics
     tx_count = tx_count.to_i
     tx_total = tx_total.to_f
     rows = s.group(:name, :category).order(Arel.sql("sum(excl) DESC")).limit(limit)
-            .pluck(:name, :category, Arel.sql("sum(count), sum(txns), sum(total), sum(excl), max(max)"))
+            .pluck(:name, :category, Arel.sql("sum(count), sum(txns), sum(total), sum(excl), max(max), sum(failed)"))
     callers = tx_name ? Hash.new(1) : (with_callers ? distinct_callers(segment_scope(tx_type: tx_type), :name, rows.map(&:first)) : {})
-    rows.map do |name, cat, count, txns, total, excl, max|
+    rows.map do |name, cat, count, txns, total, excl, max, failed|
       count = count.to_i
       {
         name: name, category: cat, count: count, txns: txns.to_i, total: total.to_f, excl: excl.to_f, max: max.to_f,
         avg: count.positive? ? total.to_f / count : 0, calls_per_tx: tx_count.positive? ? count.to_f / tx_count : 0,
         ms_per_tx: tx_count.positive? ? excl.to_f / tx_count : 0, share: tx_total.positive? ? excl.to_f / tx_total : 0,
-        rpm: count / span_minutes, callers: callers[name]
+        rpm: count / span_minutes, callers: callers[name], failed: failed.to_i
       }
     end
   end
@@ -267,15 +267,16 @@ class Metrics
 
   def segment_timeseries(name, tx_type: nil, tx_name: nil)
     rows = segment_scope(tx_type: tx_type, tx_name: tx_name).where(name: name)
-             .group(Arel.sql(bin_expr)).pluck(Arel.sql("#{bin_expr}, sum(count), sum(total), max(max)")).index_by(&:first)
+             .group(Arel.sql(bin_expr)).pluck(Arel.sql("#{bin_expr}, sum(count), sum(total), max(max), sum(failed)")).index_by(&:first)
     per_min = @step / 60.0
-    out = { calls: [], avg: [], max: [] }
+    out = { calls: [], avg: [], max: [], failed: [] }
     bins.each do |b|
       r = rows[b]
       c = r ? r[1].to_i : 0
       out[:calls] << (c / per_min).round(2)
       out[:avg] << (c.positive? ? (r[2].to_f / c).round(2) : nil)
       out[:max] << (r ? r[3].to_f.round(2) : nil)
+      out[:failed] << ((r ? r[4].to_i : 0) / per_min).round(2)
     end
     out
   end
@@ -283,11 +284,12 @@ class Metrics
   # Which transactions call a segment, and how much it costs each of them.
   def segment_callers(name)
     segment_scope.where(name: name).group(:tx_type, :tx_name).order(Arel.sql("sum(total) DESC")).limit(100)
-                 .pluck(:tx_type, :tx_name, Arel.sql("sum(count), sum(txns), sum(total), max(max)"))
-                 .map do |type, tx, count, txns, total, max|
+                 .pluck(:tx_type, :tx_name, Arel.sql("sum(count), sum(txns), sum(total), max(max), sum(failed)"))
+                 .map do |type, tx, count, txns, total, max, failed|
       { type: type, name: tx, count: count.to_i, txns: txns.to_i, total: total.to_f, max: max.to_f,
         avg: count.to_i.positive? ? total.to_f / count.to_i : 0,
-        calls_per_tx: txns.to_i.positive? ? count.to_f / txns.to_i : 0 }
+        calls_per_tx: txns.to_i.positive? ? count.to_f / txns.to_i : 0,
+        failed: failed.to_i, failure_rate: count.to_i.positive? ? failed.to_f / count.to_i : 0 }
     end
   end
 
@@ -320,8 +322,10 @@ class Metrics
     segments(categories: ["external"], limit: 500).group_by { |s| s[:name].split("/")[1] }.map do |host, segs|
       count = segs.sum { |s| s[:count] }
       total = segs.sum { |s| s[:total] }
+      failed = segs.sum { |s| s[:failed] }
       { host: host, count: count, total: total, avg: count.positive? ? total / count : 0, rpm: count / span_minutes,
-        max: segs.map { |s| s[:max] }.max, segments: segs, share: segs.sum { |s| s[:share] } }
+        max: segs.map { |s| s[:max] }.max, segments: segs, share: segs.sum { |s| s[:share] },
+        failed: failed, failure_rate: count.positive? ? failed.to_f / count : 0 }
     end.sort_by { |h| -h[:total] }
   end
 

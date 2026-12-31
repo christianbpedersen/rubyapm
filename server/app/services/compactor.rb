@@ -17,7 +17,7 @@ class Compactor
       mins: %w[min], maxes: %w[max], hists: %w[hist]
     },
     "segment_rollups" => {
-      key: %w[app_id tx_type tx_name name category], sums: %w[count txns total excl], mins: %w[min], maxes: %w[max], hists: []
+      key: %w[app_id tx_type tx_name name category], sums: %w[count txns total excl failed], mins: %w[min], maxes: %w[max], hists: []
     },
     "sql_rollups" => {
       key: %w[app_id tx_type tx_name key], sums: %w[count txns total slow_count], mins: %w[min], maxes: %w[max max_per_tx], hists: %w[hist]

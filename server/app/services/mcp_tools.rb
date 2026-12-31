@@ -94,7 +94,7 @@ class McpTools
     "apm_external_services" => {
       title: "External services",
       description: "Outbound HTTP calls grouped by host: calls per minute, avg/max time, share of response time, " \
-                   "and the busiest endpoints per host.",
+                   "failed calls (HTTP 5xx or no response) and failure rate, and the busiest endpoints per host.",
       properties: { app: APP, **WINDOW },
       required: %w[app]
     },
@@ -298,6 +298,7 @@ class McpTools
       app: app.name, window: window(m),
       hosts: m.external_hosts.map do |h|
         { host: h[:host], rpm: num(h[:rpm]), avg: num(h[:avg]), max: num(h[:max]), share_of_response_time_pct: pct(h[:share]),
+          failed: h[:failed], failure_rate_pct: pct(h[:failure_rate]),
           endpoints: h[:segments].first(5).map { |s| { name: s[:name], rpm: num(s[:rpm]), avg: num(s[:avg]), max: num(s[:max]) } } }
       end,
       url: link(:app_external_url, app, **window_params)

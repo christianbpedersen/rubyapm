@@ -4,6 +4,7 @@
 <% if @entry %>
 <div class="tiles">
   <div class="tile"><div class="label">Calls</div><div class="value"><%= fmt_rpm(@entry[:rpm]) %></div><div class="hint"><%= fmt_count(@entry[:count]) %> total</div></div>
+  <div class="tile"><div class="label">Failed calls</div><div class="value"><%= fmt_count(@entry[:failed]) %></div><div class="hint"><%= fmt_pct(@entry[:failure_rate]) %> failure rate</div></div>
   <div class="tile"><div class="label">Avg</div><div class="value"><%= fmt_ms(@entry[:avg]) %></div></div>
   <div class="tile"><div class="label">Max</div><div class="value"><%= fmt_ms(@entry[:max]) %></div></div>
   <div class="tile"><div class="label">Total time</div><div class="value"><%= fmt_ms(@entry[:total]) %></div></div>
@@ -14,14 +15,16 @@
     <%= chart(type: "line", series: @series.each_with_index.map { |(n, s), i| { label: n.split("/").last + " avg", data: s[:avg], color: palette[i % 4] } } + @series.map { |n, s| { label: n.split("/").last + " max", data: s[:max], color: "#94a3b8" } }) %></div>
   <div class="panel"><div class="panel-head"><h2>Calls per minute</h2></div>
     <%= chart(type: "area", unit: "rpm", series: @series.each_with_index.map { |(n, s), i| { label: n.split("/").last, data: s[:calls], color: palette[i % 4] } }) %></div>
+  <div class="panel"><div class="panel-head"><h2>Failed calls per minute</h2><span class="hint">HTTP 5xx or no response</span></div>
+    <%= chart(type: "area", stacked: true, unit: "rpm", series: @series.each_with_index.map { |(n, s), i| { label: n.split("/").last, data: s[:failed], color: %w[#ef4444 #f59e0b #a855f7 #ec4899][i % 4] } }) %></div>
 </div>
 <div class="panel">
   <div class="panel-head"><h2>Called by</h2></div>
   <table data-controller="table-sort">
-    <thead><tr><th>Transaction</th><th>Verb</th><th class="num">Calls</th><th class="num">Calls / request</th><th class="num">Avg</th><th class="num">Max</th><th class="num">Total</th></tr></thead>
+    <thead><tr><th>Transaction</th><th>Verb</th><th class="num">Calls</th><th class="num">Failed</th><th class="num">Failure rate</th><th class="num">Calls / request</th><th class="num">Avg</th><th class="num">Max</th><th class="num">Total</th></tr></thead>
     <tbody>
       <% @callers.each do |c| %>
-        <tr><td><%= tx_link(c[:type], c[:name]) %></td><td><%= c[:segment].split("/").last %></td><td class="num"><%= fmt_count(c[:count]) %></td><td class="num"><%= fmt_num(c[:calls_per_tx], 2) %></td><td class="num"><%= fmt_ms(c[:avg]) %></td><td class="num"><%= fmt_ms(c[:max]) %></td><td class="num"><%= fmt_ms(c[:total]) %></td></tr>
+        <tr><td><%= tx_link(c[:type], c[:name]) %></td><td><%= c[:segment].split("/").last %></td><td class="num"><%= fmt_count(c[:count]) %></td><td class="num"><%= fmt_count(c[:failed]) %></td><td class="num"><%= fmt_pct(c[:failure_rate]) %></td><td class="num"><%= fmt_num(c[:calls_per_tx], 2) %></td><td class="num"><%= fmt_ms(c[:avg]) %></td><td class="num"><%= fmt_ms(c[:max]) %></td><td class="num"><%= fmt_ms(c[:total]) %></td></tr>
       <% end %>
     </tbody>
   </table>
