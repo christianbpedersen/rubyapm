@@ -10,7 +10,15 @@
       <% end %>
     </div>
   <% end %>
-</div></div>
+</div>
+  <div class="status-actions">
+    <span class="badge"><%= @group.status.capitalize %></span>
+    <% { "resolved" => "Resolve", "ignored" => "Ignore", "unresolved" => "Reopen" }.each do |to, label| %>
+      <% next if to == @group.status %>
+      <%= button_to label, status_app_error_path(current_app, @group.fingerprint, **range_params), method: :patch, params: { to: to }, class: "button secondary" %>
+    <% end %>
+  </div>
+</div>
 <div class="panel">
   <%= form_with url: assign_app_error_path(current_app, @group.fingerprint, **range_params), method: :patch, class: "inline" do %>
     <%= label_tag :assignee_id, "Assignee" %>
@@ -33,3 +41,16 @@
     <% if @traces.any? %><h3 style="margin-top: 16px">Traces</h3><%= render "shared/traces_table", traces: @traces %><% end %>
   </div>
 </div>
+<% if @status_changes.any? %>
+  <div class="panel">
+    <div class="panel-head"><h2>Status history</h2></div>
+    <table><tbody>
+      <% @status_changes.each do |c| %>
+        <tr>
+          <td><%= c.status == "unresolved" ? "Reopened" : c.status.capitalize %> by <%= c.user_name %></td>
+          <td class="num"><%= c.created_at.utc.strftime("%b %-d, %Y %H:%M UTC") %> <span class="muted">(<%= time_ago(c.created_at) %>)</span></td>
+        </tr>
+      <% end %>
+    </tbody></table>
+  </div>
+<% end %>
