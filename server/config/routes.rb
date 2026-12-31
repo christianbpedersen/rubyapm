@@ -86,6 +86,7 @@ Rails.application.routes.draw do
     get "graphql", to: "graphql#index", as: :graphql
     resources :errors, only: %i[index show], param: :fingerprint do
       patch :assign, on: :member
+      get "events/:event_id", action: :event, on: :member, as: :event
     end
     get "hosts", to: "hosts#index", as: :hosts
     resources :alerts, except: :show

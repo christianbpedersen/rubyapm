@@ -234,7 +234,8 @@ class Ingestor
     at = e["ts"]
     rows << {
       app_id: @app.id, event_id: e["id"].downcase, fingerprint: fingerprints[error_key(e)] || fingerprint_of(e),
-      ts: at.is_a?(Numeric) && at.to_f.finite? && at.between?(0, 1e11) ? Time.at(at.to_f).utc : bucket_ts, data: storable(e)
+      ts: at.is_a?(Numeric) && at.to_f.finite? && at.between?(0, 1e11) ? Time.at(at.to_f).utc : bucket_ts, data: storable(e),
+      hostname: storable(@doc["host"].to_s).presence
     }
   end
 

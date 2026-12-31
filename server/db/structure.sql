@@ -263,7 +263,8 @@ CREATE TABLE public.error_events (
     event_id character varying NOT NULL,
     fingerprint character varying NOT NULL,
     ts timestamp(6) without time zone NOT NULL,
-    data jsonb NOT NULL
+    data jsonb NOT NULL,
+    hostname character varying
 );
 
 
@@ -1645,6 +1646,9 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231000004'),
+('20261231000003'),
+('20261231000002'),
 ('20261231000001'),
 ('20261202000001'),
 ('20261124000002'),
