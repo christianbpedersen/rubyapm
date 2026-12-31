@@ -101,7 +101,8 @@ module Api
       def event_summary(event)
         data = event.data
         { id: event.event_id, at: event.ts.iso8601(3), class: data["class"], message: data["message"].to_s.truncate(300),
-          tx_type: data["tx_type"], tx: data["tx"], uri: data["uri"], handled: data["handled"], host: event.hostname }
+          tx_type: data["tx_type"], tx: data["tx"], uri: data["uri"], handled: data["handled"], mechanism: data["mechanism"],
+          host: event.hostname }
       end
 
       def render_error(message, status)

@@ -9,7 +9,7 @@
 <div class="panel">
   <dl class="kv">
     <dt>Time</dt><dd><%= @event.ts.strftime("%Y-%m-%d %H:%M:%S.%L UTC") %></dd>
-    <dt>Handled</dt><dd><%= @event.data["handled"] == true ? "yes" : "no" %></dd>
+    <dt>Handled</dt><dd><%= @event.data["handled"] == true ? "yes" : "no" %><% if @event.data["mechanism"].present? %> · via <span class="mono" title="What caught the error"><%= @event.data["mechanism"] %></span><% end %></dd>
     <dt>Transaction</dt><dd><%= tx_link(@event.data["tx_type"].to_s, @event.data["tx"].to_s) %></dd>
     <dt>Host</dt><dd class="mono"><%= @event.hostname.presence || "–" %></dd>
     <dt>URI</dt><dd class="mono"><%= @event.data["uri"].presence || "–" %></dd>
