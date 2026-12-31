@@ -344,6 +344,7 @@ th.sortable:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 
 .link-button.danger { background: none; color: var(--bad); }
 .row-actions { display: flex; gap: 12px; justify-content: flex-end; align-items: center; white-space: nowrap; }
 .row-actions form { display: inline; }
+.status-actions { display: flex; gap: 8px; align-items: center; }
 .copy-row { display: flex; gap: 8px; margin: 10px 0; }
 .copy-row input { flex: 1; min-width: 0; }
 .token-form { margin-bottom: 12px; }

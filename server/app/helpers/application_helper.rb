@@ -117,7 +117,7 @@ module ApplicationHelper
   end
 
   # Query keys the dashboard round-trips in its own links.
-  LINK_PARAMS = %w[range from to type q sort cat table op name key service fingerprint metric incident minutes tx_name tx_type].freeze
+  LINK_PARAMS = %w[range from to type q sort cat table op name key service fingerprint metric incident minutes tx_name tx_type status assigned].freeze
 
   # This page's path with an adjusted query string. Never a Hash for
   # url_for: keys like host/protocol/port in the request would make the link
