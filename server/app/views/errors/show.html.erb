@@ -18,7 +18,7 @@
 </div>
 <% if @last_window %>
   <div class="panel">
-    No occurrences in this window. Last seen <%= @group.last_seen_at.utc.strftime("%b %-d, %Y %H:%M UTC") %> (<%= time_ago(@group.last_seen_at) %>).
+    No occurrences in this window. Last seen <%= local_time @group.last_seen_at, :full_date_minute %> (<%= time_ago(@group.last_seen_at) %>).
     <%= link_to "Show that time", app_error_path(current_app, @group.fingerprint, **@last_window) %>
   </div>
 <% end %>
