@@ -1,7 +1,7 @@
 class ErrorsController < ApplicationController
   before_action :load_app
 
-  before_action :load_group, only: %i[show status assign]
+  before_action :load_group, only: %i[show event status assign]
 
   def index
     @status = ErrorGroup::STATUSES.include?(params[:status]) ? params[:status] : "unresolved"
@@ -15,10 +15,22 @@ class ErrorsController < ApplicationController
     @status_changes = @group.status_changes.order(created_at: :desc, id: :desc)
     @users = User.order(:email)
     @series = metrics.error_series(fingerprint: @group.fingerprint)
-    @by_tx = ErrorRollup.where(app_id: current_app.id, fingerprint: @group.fingerprint, ts: metrics.from..metrics.to)
-                        .group(:tx_type, :tx_name).order(Arel.sql("sum(count) DESC")).pluck(:tx_type, :tx_name, Arel.sql("sum(count)"))
+    rollups = ErrorRollup.where(app_id: current_app.id, fingerprint: @group.fingerprint)
+    @by_tx = rollups.where(ts: metrics.from..metrics.to)
+                    .group(:tx_type, :tx_name).order(Arel.sql("sum(count) DESC")).pluck(:tx_type, :tx_name, Arel.sql("sum(count)"))
     @traces = Trace.where(app_id: current_app.id, error_class: @group.error_class, tx_name: @by_tx.map { |r| r[1] })
                    .where(ts: metrics.from..metrics.to).order(ts: :desc).limit(10)
+    @last_window = window_around(rollups.maximum(:ts)) if @by_tx.empty?
+    @events = events_of(@group).order(ts: :desc, id: :desc).limit(20)
+  end
+
+  # One occurrence, with its neighbours in the group. Events can share a
+  # timestamp, so the row id breaks ties.
+  def event
+    events = events_of(@group)
+    @event = events.find_by!(event_id: params[:event_id])
+    @older = events.where("(ts, id) < (?, ?)", @event.ts, @event.id).order(ts: :desc, id: :desc).first
+    @newer = events.where("(ts, id) > (?, ?)", @event.ts, @event.id).order(ts: :asc, id: :asc).first
   end
 
   def status
@@ -41,7 +53,17 @@ class ErrorsController < ApplicationController
 
   private
 
+  # An hour either side: compaction moves a row back to the start of its hour,
+  # up to 59 minutes before the traces it counted. Nil when nothing is stored.
+  def window_around(time)
+    { from: (time - 1.hour).to_i, to: (time + 1.hour).to_i } if time
+  end
+
   def load_group
     @group = ErrorGroup.find_by!(app_id: current_app.id, fingerprint: params[:fingerprint])
+  end
+
+  def events_of(group)
+    ErrorEvent.where(app_id: current_app.id, fingerprint: group.fingerprint)
   end
 end

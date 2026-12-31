@@ -5,7 +5,8 @@ class ApiTokensController < ApplicationController
   def create
     name = params[:name].to_s.strip.presence || "API key"
     ttl = EXPIRY.fetch(params[:expires].to_s, 90.days)
-    @token = ApiToken.issue!(kind: "personal", user: current_user, name: name.truncate(100), expires_at: ttl&.from_now)
+    @token = ApiToken.issue!(kind: "personal", user: current_user, name: name.truncate(100), expires_at: ttl&.from_now,
+                             write_access: params[:write_access] == "1")
     @mcp_url = "#{request.base_url}#{request.script_name}/mcp"
     render :created, status: :created
   end
