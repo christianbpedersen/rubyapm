@@ -9,6 +9,20 @@
     <% end %>
   </div>
 </div>
+<% if @group.regressed? %>
+  <div class="panel">
+    <span class="badge bad">Regressed</span>
+    <%= @group.regressed_at.utc.strftime("%b %-d, %Y %H:%M UTC") %> <span class="muted">(<%= time_ago(@group.regressed_at) %>)</span>
+    <% if @group.regression_revision %>
+      in deployment
+      <% if @regression_deployment %>
+        <%= link_to @group.regression_revision.first(12), app_deployment_path(current_app, @regression_deployment), class: "mono" %>
+      <% else %>
+        <span class="mono"><%= @group.regression_revision.first(12) %></span>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
 <div class="panel">
   <%= form_with url: assign_app_error_path(current_app, @group.fingerprint, **range_params), method: :patch, class: "inline" do %>
     <%= label_tag :assignee_id, "Assignee" %>

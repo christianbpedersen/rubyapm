@@ -28,6 +28,7 @@ class Ingestor
     err_rows = {}
     groups = {}
     event_rows = []
+    occurrences = Hash.new { |h, k| h[k] = [] } # fingerprint => times, by the agent's clock
 
     record_deployment # outside the transaction: it must not hold a lock shared by every process
 
@@ -37,7 +38,11 @@ class Ingestor
         Array(bucket["transactions"]).each { |t| merge_tx(tx_rows, seg_rows, ts, t) }
         Array(bucket["sql"]).each { |s| merge_sql(sql_rows, statements, ts, s) }
         fingerprints = {}
-        Array(bucket["errors"]).each { |e| fingerprints[error_key(e)] = merge_error(err_rows, groups, ts, e) }
+        Array(bucket["errors"]).each do |e|
+          fingerprint, last = merge_error(err_rows, groups, ts, e)
+          fingerprints[error_key(e)] = fingerprint
+          occurrences[fingerprint] << last
+        end
         Array(bucket["events"]).each { |e| add_event(event_rows, fingerprints, ts, e) }
       end
 
@@ -64,6 +69,7 @@ class Ingestor
         last_tx_name = EXCLUDED.last_tx_name, last_uri = EXCLUDED.last_uri, message = EXCLUDED.message,
         handled = error_groups.handled AND EXCLUDED.handled
       SQL
+      reopen_regressions(groups.keys.map(&:to_s), occurrences, event_rows)
       upsert(ErrorRollup, err_rows.values, %i[app_id ts fingerprint tx_type tx_name], <<~SQL)
         count = error_rollups.count + EXCLUDED.count
       SQL
@@ -200,7 +206,7 @@ class Ingestor
     Digest::MD5.hexdigest("#{error_class_of(e)}|#{normalize_message(e['message'].to_s)}|#{Array(e['backtrace']).first}")
   end
 
-  # Returns the fingerprint of the group the row was counted in.
+  # Returns the fingerprint of the group the row was counted in, and when it last occurred.
   def merge_error(err_rows, groups, ts, e)
     klass = error_class_of(e)
     message = e["message"].to_s
@@ -223,7 +229,36 @@ class Ingestor
       app_id: @app.id, ts: ts, fingerprint: fingerprint, tx_type: type, tx_name: name, count: 0
     }
     row[:count] += count
-    fingerprint
+    [fingerprint, last]
+  end
+
+  # Runs after the group upsert, which has locked these rows until commit, so
+  # a concurrent status change cannot slip in between. Ignored groups are left
+  # alone.
+  def reopen_regressions(fingerprints, occurrences, event_rows)
+    resolved = ErrorGroup.where(app_id: @app.id, fingerprint: fingerprints, status: "resolved").to_a
+    return if resolved.empty?
+
+    # An errors row carries when its transaction started; an event, when the
+    # error was raised, which for a long job can be much later.
+    event_times = event_rows.group_by { |r| r[:fingerprint] }
+    revision = @doc["revision"].to_s.first(64).presence
+    resolved.each do |group|
+      times = occurrences[group.fingerprint] + event_times.fetch(group.fingerprint, []).map { |r| r[:ts] }
+      at = times.map { |t| server_time(t) }.select { |t| group.recurrence?(t) }.min
+      group.regress!(at: at, revision: revision) if at
+    end
+  end
+
+  # An agent timestamp on this server's clock. The agent stamps sent_at on every
+  # send, retries included, so sent_at - time is the occurrence's age whatever
+  # the agent's clock says.
+  def server_time(time)
+    now = Time.current
+    sent_at = @doc["sent_at"]
+    return [time, now].min unless sent_at.is_a?(Numeric) && sent_at.positive?
+
+    now - [sent_at.to_f - time.to_f, 0].max
   end
 
   # An event takes the fingerprint of the errors row that counted it: that row
