@@ -11,6 +11,8 @@
     <dt>Time</dt><dd><%= local_time @event.ts, :date_time_ms %></dd>
     <dt>Handled</dt><dd><%= @event.data["handled"] == true ? "yes" : "no" %></dd>
     <dt>Transaction</dt><dd><%= tx_link(@event.data["tx_type"].to_s, @event.data["tx"].to_s) %></dd>
+    <dt>Release</dt><dd class="mono"><%= @deployment ? link_to(@event.revision, app_deployment_path(current_app, @deployment)) : @event.revision.presence || "–" %></dd>
+    <dt>Environment</dt><dd class="mono"><%= @event.environment.presence || "–" %></dd>
     <dt>Host</dt><dd class="mono"><%= @event.hostname.presence || "–" %></dd>
     <dt>URI</dt><dd class="mono"><%= @event.data["uri"].presence || "–" %></dd>
   </dl>

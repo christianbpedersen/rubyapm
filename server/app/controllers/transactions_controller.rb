@@ -31,7 +31,7 @@ class TransactionsController < ApplicationController
     @segment_meta = @segments.index_by { |s| s[:name] }
     @sql = metrics.sql_statements(tx_type: @type, tx_name: @name, limit: 50)
     @traces = metrics.traces(tx_type: @type, tx_name: @name, limit: 20)
-    @errors = metrics.error_groups(tx_type: @type, tx_name: @name)
+    @errors = metrics.error_groups(tx_type: @type, tx_name: @name, status: "unresolved")
     @slow_queries = SlowQuery.where(app_id: current_app.id, tx_type: @type, tx_name: @name, ts: metrics.from..metrics.to)
                              .order(duration: :desc).limit(10)
     @statements = SqlStatement.where(app_id: current_app.id, key: @slow_queries.map(&:key)).index_by(&:key)

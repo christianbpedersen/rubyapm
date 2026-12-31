@@ -247,7 +247,8 @@ class Ingestor
     rows << {
       app_id: @app.id, event_id: e["id"].downcase, fingerprint: fingerprints[error_key(e)] || fingerprint_of(e),
       ts: at.is_a?(Numeric) && at.to_f.finite? && at.between?(0, 1e11) ? Time.at(at.to_f).utc : bucket_ts, data: storable(e),
-      hostname: storable(@doc["host"].to_s).presence
+      hostname: storable(@doc["host"].to_s).presence, revision: revision,
+      environment: clip_optional(@doc["env"])
     }
   end
 
@@ -342,9 +343,10 @@ class Ingestor
     buckets.select { |b| (id = uuid.call(b)).nil? || inserted.include?(id) }
   end
 
-  # The deployed code revision, as deployments and error groups store it.
+  # The deployed code revision. Deployments, error groups and events are linked
+  # by this value, so all of them store the same.
   def revision
-    @doc["revision"].to_s.first(64).presence
+    storable(@doc["revision"].to_s).first(64).presence
   end
 
   # The first process to report a revision marks when it was deployed.
@@ -399,6 +401,10 @@ class Ingestor
   # Group "Couldn't find User with 'id'=123" with "... 'id'=456".
   def normalize_message(message)
     message.gsub(/\b0x\h+\b/, "0x?").gsub(/\d+/, "?").first(300)
+  end
+
+  def clip_optional(value)
+    storable(value.to_s).first(MAX_NAME).presence
   end
 
   def clip(name)

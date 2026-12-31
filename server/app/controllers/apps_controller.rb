@@ -25,7 +25,7 @@ class AppsController < ApplicationController
     @sql = metrics.sql_statements(tx_type: @type, limit: 8)
     @external = metrics.external_hosts.first(6)
     @traces = metrics.traces(tx_type: @type, limit: 8)
-    @errors = metrics.error_groups(tx_type: @type).first(5)
+    @errors = metrics.error_groups(tx_type: @type, status: "unresolved").first(5)
   end
 
   def new

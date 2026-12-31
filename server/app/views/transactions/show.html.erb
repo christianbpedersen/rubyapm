@@ -101,7 +101,7 @@
       <% @errors.each do |e| %>
         <tr><td><%= link_to e[:group].error_class, app_error_path(current_app, e[:group].fingerprint, **range_params), class: "mono" %><div class="muted"><%= truncate(e[:group].message, length: 100) %></div></td><td class="num"><%= fmt_count(e[:count]) %></td></tr>
       <% end %>
-      <% if @errors.empty? %><tr><td class="empty">No errors in this window.</td></tr><% end %>
+      <% if @errors.empty? %><tr><td class="empty">No unresolved errors in this window.</td></tr><% end %>
     </tbody></table>
   </div>
 </div>

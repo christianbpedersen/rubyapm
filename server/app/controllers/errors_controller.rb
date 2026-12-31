@@ -36,6 +36,7 @@ class ErrorsController < ApplicationController
     @event = events.find_by!(event_id: params[:event_id])
     @older = events.where("(ts, id) < (?, ?)", @event.ts, @event.id).order(ts: :desc, id: :desc).first
     @newer = events.where("(ts, id) > (?, ?)", @event.ts, @event.id).order(ts: :asc, id: :asc).first
+    @deployment = Deployment.find_by(app_id: current_app.id, revision: @event.revision) if @event.revision
   end
 
   def status
