@@ -1,15 +1,18 @@
 class ErrorsController < ApplicationController
   before_action :load_app
 
+  before_action :load_group, only: %i[show event status assign]
+
   def index
+    @status = ErrorGroup::STATUSES.include?(params[:status]) ? params[:status] : "unresolved"
     @mine = params[:assigned] == "me"
-    @groups = metrics.error_groups(assignee: (current_user if @mine))
+    @groups = metrics.error_groups(status: @status, assignee: (current_user if @mine))
     @series = metrics.error_series
     @summary = metrics.summary(metrics.app_scope)
   end
 
   def show
-    @group = find_group
+    @status_changes = @group.status_changes.order(created_at: :desc, id: :desc)
     @users = User.order(:email)
     @series = metrics.error_series(fingerprint: @group.fingerprint)
     @by_tx = ErrorRollup.where(app_id: current_app.id, fingerprint: @group.fingerprint, ts: metrics.from..metrics.to)
@@ -22,29 +25,34 @@ class ErrorsController < ApplicationController
   # One occurrence, with its neighbours in the group. Events can share a
   # timestamp, so the row id breaks ties.
   def event
-    @group = find_group
     events = events_of(@group)
     @event = events.find_by!(event_id: params[:event_id])
     @older = events.where("(ts, id) < (?, ?)", @event.ts, @event.id).order(ts: :desc, id: :desc).first
     @newer = events.where("(ts, id) > (?, ?)", @event.ts, @event.id).order(ts: :asc, id: :asc).first
   end
 
+  def status
+    return head :unprocessable_entity unless ErrorGroup::STATUSES.include?(params[:to])
+
+    @group.change_status!(params[:to], by: current_user)
+    redirect_to app_error_path(current_app, @group.fingerprint, **range_params), status: :see_other
+  end
+
   # A blank assignee_id unassigns.
   def assign
-    group = find_group
     id = params.fetch(:assignee_id)
     assignee = User.find_by(id: id) if id.present?
-    back = app_error_path(current_app, group.fingerprint, **range_params)
+    back = app_error_path(current_app, @group.fingerprint, **range_params)
     return redirect_to(back, alert: "That user no longer exists.") if id.present? && !assignee
 
-    group.update!(assignee: assignee)
+    @group.update!(assignee: assignee)
     redirect_to back, notice: assignee ? "Assigned to #{assignee.display_name}." : "Unassigned."
   end
 
   private
 
-  def find_group
-    ErrorGroup.find_by!(app_id: current_app.id, fingerprint: params[:fingerprint])
+  def load_group
+    @group = ErrorGroup.find_by!(app_id: current_app.id, fingerprint: params[:fingerprint])
   end
 
   def events_of(group)
