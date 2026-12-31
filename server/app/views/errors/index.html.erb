@@ -4,7 +4,7 @@
 <div class="tiles">
   <div class="tile"><div class="label">Errors</div><div class="value"><%= fmt_count(@summary[:errors]) %></div></div>
   <div class="tile"><div class="label">Error rate</div><div class="value"><%= fmt_pct(@summary[:error_rate], 2) %></div></div>
-  <div class="tile"><div class="label"><%= @status.capitalize %> groups</div><div class="value"><%= @groups.size %></div></div>
+  <div class="tile"><div class="label"><%= @status.capitalize %> groups</div><div class="value"><%= fmt_count(@group_total) %></div></div>
 </div>
 <div class="panel"><div class="panel-head"><h2>Errors over time</h2></div>
   <%= chart(type: "bar", unit: "count", height: 180, series: [{ label: "Errors", data: @series, color: "#ef4444" }]) %></div>
@@ -29,10 +29,15 @@
             <td class="num"><%= fmt_count(e[:count]) %></td><td class="num"><%= e[:transactions] %></td><% if (first_seen = e[:group].first_seen_at) %><td data-sort-value="<%= first_seen.to_i %>"><%= time_ago(first_seen) %></td><% else %><td><span class="muted">–</span></td><% end %><td data-sort-value="<%= e[:group].last_seen_at.to_i %>"><%= time_ago(e[:group].last_seen_at) %></td>
           </tr>
         <% end %>
-        <% if @groups.empty? %><tr><td colspan="6" class="empty">No <%= @status %> errors <%= "assigned to you " if @mine %>in this window.</td></tr><% end %>
+        <% if @groups.empty? %><tr><td colspan="6" class="empty">No <%= @status %> errors<%= " assigned to you" if @mine %><%= " in this window" if @window_only %>.</td></tr><% end %>
       </tbody>
     </table>
   </div>
+  <% if @window_only %>
+    <p class="muted">Only errors that occurred in this window are listed. <%= link_to "Show all", current_path_with({ seen: nil }) %></p>
+  <% elsif (not_shown = @group_total - @groups.size).positive? %>
+    <p class="muted"><%= fmt_count(not_shown) %> more <%= "group".pluralize(not_shown) %> not shown.</p>
+  <% end %>
 </div>
 <div class="panel"><div class="panel-head"><h2>Throughput</h2><span class="hint">per minute</span></div>
   <% tp = [{ label: "Web", data: @web_throughput, color: "#6366f1" }] %>

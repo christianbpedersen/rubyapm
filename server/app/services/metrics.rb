@@ -490,6 +490,8 @@ class Metrics
 
   # --- errors -------------------------------------------------------------
 
+  ERROR_GROUPS_LIMIT = 200
+
   # +status+ narrows to groups in that state (before the limit, so busy
   # groups in other states can't crowd them out).
   def error_groups(tx_type: nil, tx_name: nil, status: nil, assignee: nil)
@@ -499,12 +501,29 @@ class Metrics
     s = s.where(tx_name: tx_name) if tx_name.present?
     # Filtered before the limit, so a quiet assigned group is not cut off.
     s = s.where(fingerprint: ErrorGroup.where(app_id: app.id, assignee_id: assignee.id).select(:fingerprint)) if assignee
-    counts = s.group(:fingerprint).order(Arel.sql("sum(count) DESC")).limit(200).pluck(:fingerprint, Arel.sql("sum(count), count(DISTINCT tx_name)"))
+    counts = s.group(:fingerprint).order(Arel.sql("sum(count) DESC")).limit(ERROR_GROUPS_LIMIT).pluck(:fingerprint, Arel.sql("sum(count), count(DISTINCT tx_name)"))
     groups = ErrorGroup.where(app_id: app.id, fingerprint: counts.map(&:first)).includes(:assignee).index_by(&:fingerprint)
     counts.filter_map do |fp, count, txs|
       g = groups[fp] or next
       { group: g, count: count.to_i, transactions: txs.to_i }
     end
+  end
+
+  # The Errors page: groups with that status (and assignee) whether or not
+  # they occurred in the window, so none drops off with age or retention.
+  # Those in the window come first, by count, then the rest by last seen.
+  # Also returns how many match in all, listed or not. +in_window_only+ leaves
+  # the rest out of the list, not out of that total.
+  def error_list(status:, assignee: nil, in_window_only: false)
+    matching = ErrorGroup.where(app_id: app.id, status: status)
+    matching = matching.where(assignee_id: assignee.id) if assignee
+    recent = error_groups(status: status, assignee: assignee)
+    return [recent, matching.count] if in_window_only
+
+    older = matching.where.not(fingerprint: recent.map { |e| e[:group].fingerprint })
+                    .includes(:assignee).order(Arel.sql("last_seen_at DESC NULLS LAST"), id: :desc)
+                    .limit(ERROR_GROUPS_LIMIT - recent.size)
+    [recent + older.map { |g| { group: g, count: 0, transactions: 0 } }, matching.count]
   end
 
   def error_series(fingerprint: nil, tx_type: nil, tx_name: nil)

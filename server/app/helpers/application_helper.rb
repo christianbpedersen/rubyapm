@@ -118,7 +118,7 @@ module ApplicationHelper
   end
 
   # Query keys the dashboard round-trips in its own links.
-  LINK_PARAMS = %w[range from to type q sort cat table op name key service fingerprint metric incident minutes tx_name tx_type status assigned].freeze
+  LINK_PARAMS = %w[range from to type q sort cat table op name key service fingerprint metric incident minutes tx_name tx_type status assigned seen].freeze
 
   # This page's path with an adjusted query string. Never a Hash for
   # url_for: keys like host/protocol/port in the request would make the link
@@ -147,7 +147,7 @@ module ApplicationHelper
     elsif policy.tx_name.present?
       app_transaction_path(incident.app, type: policy.tx_type, name: policy.tx_name, **zoom)
     elsif policy.metric == "error_rate"
-      app_errors_path(incident.app, **zoom)
+      app_errors_path(incident.app, **zoom, seen: "window")
     else
       app_path(incident.app, type: policy.tx_type, **zoom)
     end

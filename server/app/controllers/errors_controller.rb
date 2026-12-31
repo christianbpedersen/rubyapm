@@ -6,7 +6,10 @@ class ErrorsController < ApplicationController
   def index
     @status = ErrorGroup::STATUSES.include?(params[:status]) ? params[:status] : "unresolved"
     @mine = params[:assigned] == "me"
-    @groups = metrics.error_groups(status: @status, assignee: (current_user if @mine))
+    # Set by an incident's Investigate link, to list only what happened then.
+    # It needs from/to, so picking a preset range drops it.
+    @window_only = params[:seen] == "window" && params[:from].present? && params[:to].present?
+    @groups, @group_total = metrics.error_list(status: @status, assignee: (current_user if @mine), in_window_only: @window_only)
     @series = metrics.error_series
     @web_throughput, @job_throughput = %w[web job].map { |type| metrics.timeseries(metrics.app_scope(type: type))[:throughput] }
     @summary = metrics.summary(metrics.app_scope)
