@@ -132,8 +132,8 @@ module ApplicationHelper
     tag.code(truncate(sql.to_s, length: length), class: "sql", title: sql)
   end
 
-  # Where to look when an incident fires: the transaction it watches (or
-  # the overview), zoomed to the incident window.
+  # Where to look when an incident fires: the errors, host, slow queries or
+  # transaction it watches (or the overview), zoomed to the incident window.
   def incident_drilldown_path(incident)
     policy = incident.alert_policy
     zoom = incident.zoom_range
@@ -145,6 +145,8 @@ module ApplicationHelper
       app_slow_queries_path(incident.app, **zoom)
     elsif policy.tx_name.present?
       app_transaction_path(incident.app, type: policy.tx_type, name: policy.tx_name, **zoom)
+    elsif policy.metric == "error_rate"
+      app_errors_path(incident.app, **zoom)
     else
       app_path(incident.app, type: policy.tx_type, **zoom)
     end

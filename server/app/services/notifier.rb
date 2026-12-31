@@ -15,7 +15,8 @@ class Notifier
 
   class EmailDeadlineExceeded < StandardError; end
 
-  # +errors+ is [[fingerprint, count], ...] for an opened error_count incident.
+  # +errors+ is [[fingerprint, count], ...] for an opened error_count or
+  # error_rate incident.
   def self.deliver(incident, event, errors: [])
     new(incident, event, errors: errors).deliver
   end
@@ -37,7 +38,7 @@ class Notifier
       event: @event.to_s, app: app.name, policy: @policy.name, metric: @policy.metric,
       value: value, threshold: @incident.threshold, comparison: @policy.comparison,
       transaction: @policy.tx_name, opened_at: @incident.opened_at.iso8601, closed_at: @incident.closed_at&.iso8601, url: url,
-      **(@policy.error_count? ? { errors: listed } : {})
+      **(lists_errors?(listed) ? { errors: listed } : {})
     }
   end
 
@@ -63,19 +64,31 @@ class Notifier
 
   private
 
+  # An error_rate notification with nothing to list is sent without the key.
+  # (Only an opened one is ever given errors.)
+  def lists_errors?(listed)
+    @policy.error_count? || listed.any?
+  end
+
   def summary(value, listed)
     threshold = @policy.format_value(@incident.threshold)
+    window = "#{@policy.window_minutes} min"
     unless @policy.error_count?
-      return "#{@policy.metric_label} is #{@policy.format_value(value)} (threshold #{@policy.comparison} #{threshold})."
+      sentence = "#{@policy.metric_label} is #{@policy.format_value(value)} (threshold #{@policy.comparison} #{threshold})."
+      return sentence if listed.empty?
+
+      # format_value would show a count as a percentage here.
+      return "#{sentence}\nTop errors in #{window}:\n#{error_lines(listed, window) { |count| count }}\nAlert:"
     end
 
-    window = "#{@policy.window_minutes} min"
     return "no error has occurred more than #{threshold} in #{window} for a full window." if @event == :resolved
 
-    lines = listed.map do |e|
-      "#{e[:error_class]}: #{e[:message]} — #{@policy.format_value(e[:count])} in #{window} #{e[:url]}"
-    end
-    "more than #{threshold} in #{window}:\n#{lines.join("\n")}\nAlert:"
+    "more than #{threshold} in #{window}:\n#{error_lines(listed, window) { |count| @policy.format_value(count) }}\nAlert:"
+  end
+
+  # One line per listed error; the block formats its count.
+  def error_lines(listed, window)
+    listed.map { |e| "#{e[:error_class]}: #{e[:message]} — #{yield e[:count]} in #{window} #{e[:url]}" }.join("\n")
   end
 
   def error_details

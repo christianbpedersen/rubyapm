@@ -130,6 +130,8 @@ counted inside the ActiveRecord segments).
   minutes, with incidents that open and resolve. Each policy can post to a
   Slack-compatible webhook, and with SMTP configured every user is emailed too
   (see [server/README.md](server/README.md)). New apps get three defaults.
+  An opened error-rate notification lists the most frequent errors behind it,
+  and an app-wide error-rate incident links to the Errors page for its window.
 - Deployments: the first time an agent reports a new revision it is
   recorded as a deploy, drawn on every chart, and compared before/after
   (app-wide and per transaction, with overlapping incidents called out).

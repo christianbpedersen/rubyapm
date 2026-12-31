@@ -9,7 +9,7 @@ class AlertEvaluator
     AlertPolicy.enabled.includes(:app).find_each { |policy| new(policy, now: now).evaluate }
   end
 
-  # How many of the errors over the threshold a notification lists.
+  # How many errors a notification lists.
   LISTED_ERRORS = 3
 
   attr_reader :policy, :value, :samples
@@ -83,18 +83,32 @@ class AlertEvaluator
     window.last - window(since).last < policy.window_minutes.minutes
   end
 
-  # [[fingerprint, count in the window], ...] of the errors over the threshold.
+  # [[fingerprint, count in the window], ...] for the opened notification: the
+  # errors over the threshold of an error_count policy, or the most frequent
+  # errors behind a breached error rate. Handled errors are left out of the
+  # latter.
   def offending_errors
-    Array(@top_errors).select { |_, count| policy.breached?(count) }
+    return Array(@top_errors).select { |_, count| policy.breached?(count) } if policy.error_count?
+    return [] unless policy.metric == "error_rate"
+
+    most_frequent_errors(*window, excluding: ignored_groups.or(ErrorGroup.where(app_id: policy.app_id, handled: true)))
+  end
+
+  def ignored_groups
+    ErrorGroup.where(app_id: policy.app_id, status: "ignored")
+  end
+
+  def most_frequent_errors(first, last, excluding:)
+    scope = tx_filter(ErrorRollup.where(app_id: policy.app_id, ts: first..last), :tx_name)
+    scope.where.not(fingerprint: excluding.select(:fingerprint))
+         .group(:fingerprint).order(Arel.sql("sum(count) DESC"), :fingerprint).limit(LISTED_ERRORS)
+         .pluck(:fingerprint, Arel.sql("sum(count)"))
   end
 
   # The value is the count of the most frequent error that is not ignored.
   # Every count matters, however few there are, so min_samples does not apply.
   def error_count(first, last)
-    ignored = ErrorGroup.where(app_id: policy.app_id, status: "ignored").select(:fingerprint)
-    scope = tx_filter(ErrorRollup.where(app_id: policy.app_id, ts: first..last), :tx_name).where.not(fingerprint: ignored)
-    @top_errors = scope.group(:fingerprint).order(Arel.sql("sum(count) DESC"), :fingerprint).limit(LISTED_ERRORS)
-                       .pluck(:fingerprint, Arel.sql("sum(count)"))
+    @top_errors = most_frequent_errors(first, last, excluding: ignored_groups)
     [@top_errors.first&.last.to_f, Float::INFINITY]
   end
 

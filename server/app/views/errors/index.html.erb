@@ -32,3 +32,7 @@
     </tbody>
   </table>
 </div>
+<div class="panel"><div class="panel-head"><h2>Throughput</h2><span class="hint">per minute</span></div>
+  <% tp = [{ label: "Web", data: @web_throughput, color: "#6366f1" }] %>
+  <% tp << { label: "Jobs", data: @job_throughput, color: "#ec4899" } if @job_throughput.any?(&:positive?) %>
+  <%= chart(type: "line", unit: "rpm", height: 180, series: tp) %></div>

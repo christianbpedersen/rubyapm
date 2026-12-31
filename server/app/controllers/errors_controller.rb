@@ -8,6 +8,7 @@ class ErrorsController < ApplicationController
     @mine = params[:assigned] == "me"
     @groups = metrics.error_groups(status: @status, assignee: (current_user if @mine))
     @series = metrics.error_series
+    @web_throughput, @job_throughput = %w[web job].map { |type| metrics.timeseries(metrics.app_scope(type: type))[:throughput] }
     @summary = metrics.summary(metrics.app_scope)
   end
 
