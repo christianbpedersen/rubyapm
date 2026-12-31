@@ -287,6 +287,39 @@ ALTER SEQUENCE public.error_events_id_seq OWNED BY public.error_events.id;
 
 
 --
+-- Name: error_group_status_changes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.error_group_status_changes (
+    id bigint NOT NULL,
+    error_group_id bigint NOT NULL,
+    user_id bigint,
+    user_name character varying NOT NULL,
+    status character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: error_group_status_changes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.error_group_status_changes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: error_group_status_changes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.error_group_status_changes_id_seq OWNED BY public.error_group_status_changes.id;
+
+
+--
 -- Name: error_groups; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -303,7 +336,9 @@ CREATE TABLE public.error_groups (
     first_seen_at timestamp(6) without time zone,
     last_seen_at timestamp(6) without time zone,
     handled boolean DEFAULT false NOT NULL,
-    assignee_id bigint
+    assignee_id bigint,
+    status character varying DEFAULT 'unresolved'::character varying NOT NULL,
+    CONSTRAINT error_groups_status_check CHECK (((status)::text = ANY ((ARRAY['unresolved'::character varying, 'resolved'::character varying, 'ignored'::character varying])::text[])))
 );
 
 
@@ -978,6 +1013,13 @@ ALTER TABLE ONLY public.error_events ALTER COLUMN id SET DEFAULT nextval('public
 
 
 --
+-- Name: error_group_status_changes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.error_group_status_changes ALTER COLUMN id SET DEFAULT nextval('public.error_group_status_changes_id_seq'::regclass);
+
+
+--
 -- Name: error_groups id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1143,6 +1185,14 @@ ALTER TABLE ONLY public.deployments
 
 ALTER TABLE ONLY public.error_events
     ADD CONSTRAINT error_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: error_group_status_changes error_group_status_changes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.error_group_status_changes
+    ADD CONSTRAINT error_group_status_changes_pkey PRIMARY KEY (id);
 
 
 --
@@ -1457,6 +1507,20 @@ CREATE INDEX index_error_events_on_ts ON public.error_events USING btree (ts);
 
 
 --
+-- Name: index_error_group_status_changes_on_error_group_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_error_group_status_changes_on_error_group_id ON public.error_group_status_changes USING btree (error_group_id);
+
+
+--
+-- Name: index_error_group_status_changes_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_error_group_status_changes_on_user_id ON public.error_group_status_changes USING btree (user_id);
+
+
+--
 -- Name: index_error_groups_on_app_id_and_fingerprint; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1591,6 +1655,14 @@ ALTER TABLE ONLY public.oauth_codes
 
 
 --
+-- Name: error_group_status_changes fk_rails_37a55a8c67; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.error_group_status_changes
+    ADD CONSTRAINT fk_rails_37a55a8c67 FOREIGN KEY (error_group_id) REFERENCES public.error_groups(id) ON DELETE CASCADE;
+
+
+--
 -- Name: hosts fk_rails_3d1fec7a4a; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1623,6 +1695,14 @@ ALTER TABLE ONLY public.error_groups
 
 
 --
+-- Name: error_group_status_changes fk_rails_9a56772c14; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.error_group_status_changes
+    ADD CONSTRAINT fk_rails_9a56772c14 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: oauth_codes fk_rails_d4c1d7d44e; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1645,6 +1725,7 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231000004'),
 ('20261231000003'),
 ('20261231000002'),
 ('20261231000001'),
