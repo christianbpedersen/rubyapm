@@ -64,21 +64,23 @@
   </div>
   <div class="panel">
     <div class="panel-head"><h2>External APIs</h2><%= link_to "All services →", app_external_path(current_app, **range_params) %></div>
-    <table data-controller="table-sort">
-      <thead><tr><th>Host</th><th class="num">Calls</th><th class="num">Avg</th><th class="num">Max</th><th>Share of time</th></tr></thead>
-      <tbody>
-        <% @external.each do |h| %>
-          <tr>
-            <td><%= link_to h[:host], app_external_host_path(current_app, h[:host], **range_params), class: "mono" %></td>
-            <td class="num"><%= fmt_rpm(h[:rpm]) %></td>
-            <td class="num"><%= fmt_ms(h[:avg]) %></td>
-            <td class="num"><%= fmt_ms(h[:max]) %></td>
-            <td><%= share_bar(h[:share], layer_meta("external")[:color]) %></td>
-          </tr>
-        <% end %>
-        <% if @external.empty? %><tr><td colspan="5" class="empty">No outbound HTTP calls.</td></tr><% end %>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table data-controller="table-sort">
+        <thead><tr><th>Host</th><th class="num">Calls</th><th class="num">Avg</th><th class="num">Max</th><th>Share of time</th></tr></thead>
+        <tbody>
+          <% @external.each do |h| %>
+            <tr>
+              <td><%= link_to h[:host], app_external_host_path(current_app, h[:host], **range_params), class: "mono" %></td>
+              <td class="num"><%= fmt_rpm(h[:rpm]) %></td>
+              <td class="num"><%= fmt_ms(h[:avg]) %></td>
+              <td class="num"><%= fmt_ms(h[:max]) %></td>
+              <td><%= share_bar(h[:share], layer_meta("external")[:color]) %></td>
+            </tr>
+          <% end %>
+          <% if @external.empty? %><tr><td colspan="5" class="empty">No outbound HTTP calls.</td></tr><% end %>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -89,16 +91,18 @@
   </div>
   <div class="panel">
     <div class="panel-head"><h2>Top errors</h2><%= link_to "Errors →", app_errors_path(current_app, **range_params) %></div>
-    <table data-controller="table-sort">
-      <tbody>
-        <% @errors.each do |e| %>
-          <tr>
-            <td><%= link_to e[:group].error_class, app_error_path(current_app, e[:group].fingerprint, **range_params), class: "mono" %><div class="muted"><%= truncate(e[:group].message, length: 90) %></div></td>
-            <td class="num"><%= fmt_count(e[:count]) %></td>
-          </tr>
-        <% end %>
-        <% if @errors.empty? %><tr><td class="empty">No unresolved errors in this window.</td></tr><% end %>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table data-controller="table-sort">
+        <tbody>
+          <% @errors.each do |e| %>
+            <tr>
+              <td><%= link_to e[:group].error_class, app_error_path(current_app, e[:group].fingerprint, **range_params), class: "mono" %><div class="muted"><%= truncate(e[:group].message, length: 90) %></div></td>
+              <td class="num"><%= fmt_count(e[:count]) %></td>
+            </tr>
+          <% end %>
+          <% if @errors.empty? %><tr><td class="empty">No unresolved errors in this window.</td></tr><% end %>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
