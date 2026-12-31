@@ -46,6 +46,7 @@ function clock(d, format) {
     case "minute": return minute
     case "day_minute": return `${MONTHS[d.getMonth()]} ${d.getDate()} ${minute}`
     case "month_time": return `${monthDay} ${time}`
+    case "full_date_minute": return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} ${minute}`
     case "date_time": return dateTime
     case "date_time_ms": return `${dateTime}.${pad(d.getMilliseconds(), 3)}`
     default: return time

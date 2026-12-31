@@ -117,7 +117,7 @@ module ApplicationHelper
   end
 
   # Query keys the dashboard round-trips in its own links.
-  LINK_PARAMS = %w[range from to type q sort cat table op name key service fingerprint metric incident minutes tx_name tx_type].freeze
+  LINK_PARAMS = %w[range from to type q sort cat table op name key service fingerprint metric incident minutes tx_name tx_type status assigned].freeze
 
   # This page's path with an adjusted query string. Never a Hash for
   # url_for: keys like host/protocol/port in the request would make the link
@@ -151,7 +151,7 @@ module ApplicationHelper
   # Layouts for local_time; local_time_controller.js has the same set.
   CLOCK_FORMATS = {
     time: "%H:%M:%S", minute: "%H:%M", day_minute: "%b %-d %H:%M", month_time: "%m-%d %H:%M:%S",
-    date_time: "%Y-%m-%d %H:%M:%S", date_time_ms: "%Y-%m-%d %H:%M:%S.%L"
+    date_time: "%Y-%m-%d %H:%M:%S", date_time_ms: "%Y-%m-%d %H:%M:%S.%L", full_date_minute: "%b %-d, %Y %H:%M"
   }.freeze
 
   # A clock time in the viewer's time zone. The server does not know the zone,
