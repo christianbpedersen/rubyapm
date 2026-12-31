@@ -55,7 +55,8 @@ class McpTools
     "apm_trace" => {
       title: "Trace",
       description: "One sampled slow request as a call tree: each segment's start, duration and exclusive time, " \
-                   "with SQL and external call details. Get trace ids from apm_transaction_detail.",
+                   "with SQL and external call details. A failed external call (5xx or no response) has failed: true in its " \
+                   "detail, plus error (the exception class) if one was raised. Get trace ids from apm_transaction_detail.",
       properties: { app: APP, trace_id: { type: "integer" }, max_segments: { type: "integer", minimum: 10, maximum: 1000, description: "Default 200" } },
       required: %w[app trace_id]
     },
@@ -442,7 +443,7 @@ class McpTools
     children = node[4] || []
     exclusive = [node[3].to_f - children.sum { |c| c[3].to_f }, 0].max
     rows << { i: rows.size, depth: depth, name: node[0], category: node[1], start: node[2].to_f, duration: node[3].to_f,
-              exclusive: exclusive, detail: node[5].presence }
+              exclusive: exclusive, detail: Trace.node_attrs(node[0], node[1], node[5]).presence }
     children.each { |c| flatten(c, depth + 1, rows) }
   end
 

@@ -20,7 +20,7 @@ class TracesController < ApplicationController
     children = node[4] || []
     child_time = children.sum { |c| c[3].to_f }
     @rows << { id: id, parent: parent_id, depth: depth, name: node[0], category: node[1], start: node[2].to_f,
-               duration: node[3].to_f, exclusive: [node[3].to_f - child_time, 0].max, attrs: node[5], children: children.size }
+               duration: node[3].to_f, exclusive: [node[3].to_f - child_time, 0].max, attrs: Trace.node_attrs(node[0], node[1], node[5]), children: children.size }
     children.each { |c| flatten(c, depth + 1, id) }
   end
 end

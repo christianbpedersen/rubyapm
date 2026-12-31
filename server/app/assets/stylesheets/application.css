@@ -258,6 +258,7 @@ button, .button, input[type=submit] {
 .wf-bar { position: absolute; top: 2px; bottom: 2px; min-width: 2px; border-radius: 2px; }
 .wf-dur { text-align: right; color: var(--text-2); }
 .wf-sql { grid-column: 1 / -1; margin: 0 0 3px; font-size: 12px; }
+.wf-row.failed .wf-name, .wf-row.failed .wf-sql { color: var(--bad); }
 .wf-toggle { cursor: pointer; user-select: none; color: var(--text-3); display: inline-block; width: 14px; }
 
 /* -------------------------------------------------------------- responsive */

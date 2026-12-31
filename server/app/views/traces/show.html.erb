@@ -43,8 +43,9 @@
   <div class="panel-head"><h2>Waterfall</h2><span class="hint">click ▸ to collapse; bars are positioned on the request timeline</span></div>
   <div class="waterfall">
     <% @rows.each do |r| %>
-      <% color = layer_meta(r[:category])[:color] %>
-      <div class="wf-row" data-id="<%= r[:id] %>" data-parent="<%= r[:parent] %>">
+      <% failed = r[:attrs]&.dig("failed") %>
+      <% color = failed ? "var(--bad)" : layer_meta(r[:category])[:color] %>
+      <div class="wf-row<%= " failed" if failed %>" data-id="<%= r[:id] %>" data-parent="<%= r[:parent] %>">
         <div class="wf-name" style="padding-left: <%= r[:depth] * 14 %>px" title="<%= r[:name] %>">
           <% if r[:children].positive? %><span class="wf-toggle" data-action="click->waterfall#toggle">▾</span><% else %><span class="wf-toggle"></span><% end %>
           <%= layer_dot(r[:category]) %><%= r[:name] %>
@@ -58,8 +59,11 @@
             <%= link_to sql_snippet(sql, 200), app_sql_path(current_app, r[:attrs]["key"], **range_params) %>
             <% if r[:attrs]["loc"] %><span class="muted mono" style="font-size: 11px"> · <%= r[:attrs]["loc"] %></span><% end %>
           </div>
-        <% elsif (url = r[:attrs]&.dig("url")) %>
-          <div class="wf-sql mono muted" style="padding-left: <%= r[:depth] * 14 + 30 %>px"><%= url %> → <%= r[:attrs]["status"] %></div>
+        <% elsif (url = r[:attrs]&.dig("url")) || failed %>
+          <div class="wf-sql mono<%= " muted" unless failed %>" style="padding-left: <%= r[:depth] * 14 + 30 %>px">
+            <% if url %><%= url %> → <%= r[:attrs]["status"] %><% end %>
+            <% if failed %><%= r[:attrs]["error"] %> <span class="badge bad">failed</span><% end %>
+          </div>
         <% end %>
       </div>
     <% end %>
