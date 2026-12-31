@@ -8,6 +8,7 @@ class User < ApplicationRecord
   has_secure_password validations: false
   has_many :sessions, dependent: :delete_all
   has_many :api_tokens, dependent: :delete_all
+  has_many :assigned_error_groups, class_name: "ErrorGroup", foreign_key: :assignee_id, inverse_of: :assignee, dependent: :nullify
 
   normalizes :email, with: ->(e) { e.strip.downcase }
   validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
@@ -23,6 +24,7 @@ class User < ApplicationRecord
   end
 
   scope :admins, -> { where(role: "admin") }
+  scope :alert_recipients, -> { where(alert_emails: true) }
 
   def admin? = role == "admin"
   def activated? = password_digest.present?

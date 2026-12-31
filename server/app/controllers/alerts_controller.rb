@@ -7,6 +7,8 @@ class AlertsController < ApplicationController
     @open = current_app.incidents.open.includes(:alert_policy).order(opened_at: :desc)
     @incidents = current_app.incidents.includes(:alert_policy).order(opened_at: :desc).limit(50)
     @highlight = params[:incident].to_i
+    @email_configured = SmtpSettings.configured?
+    @emailing = @email_configured && User.alert_recipients.exists?
   end
 
   def new

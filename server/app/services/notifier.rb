@@ -1,12 +1,19 @@
 require "net/http"
 
-# Posts incident open/resolve events to the policy's webhook. The payload's
+# Tells people about incident open/resolve events: posts to the policy's
+# webhook, if it has one, and emails every user who wants alert emails, if the
+# server has SMTP configured. The webhook payload's
 # `text` field makes it work as a Slack (or Mattermost/Discord-compatible)
 # incoming webhook; the other fields are for custom receivers.
 class Notifier
   def self.base_url
     ENV.fetch("RUBY_APM_BASE_URL", "http://localhost:4400")
   end
+
+  # Upper bound on one email, however slowly the SMTP server answers.
+  EMAIL_DEADLINE = 10
+
+  class EmailDeadlineExceeded < StandardError; end
 
   def self.deliver(incident, event)
     new(incident, event).deliver
@@ -40,9 +47,26 @@ class Notifier
     )
   end
 
+  # Records the outcome of this event on the incident: what failed in
+  # notify_error, what got through in notified_via. Leaves both alone when
+  # there was nobody to tell.
   def deliver
-    return if @policy.webhook_url.blank?
+    errors = {} # channel => nil on success
+    errors["webhook"] = deliver_webhook if @policy.webhook_url.present?
+    if SmtpSettings.configured?
+      recipients = User.alert_recipients.order(:id).pluck(:email)
+      errors["email"] = deliver_email(recipients) if recipients.any?
+    end
+    return if errors.empty?
 
+    @incident.update_columns(notify_error: errors.values.compact.join("; ").presence,
+                             notified_via: errors.filter_map { |channel, error| channel unless error }.join(", ").presence)
+  end
+
+  private
+
+  # Returns nil, or what to show about the failure.
+  def deliver_webhook
     uri = URI.parse(@policy.webhook_url)
     address = WebhookTarget.resolve!(uri)
     http = Net::HTTP.new(uri.host, uri.port)
@@ -51,11 +75,36 @@ class Notifier
     http.open_timeout = 3
     http.read_timeout = 5
     response = http.post(uri.request_uri, payload.to_json, "Content-Type" => "application/json", "User-Agent" => "RubyAPM")
-    @incident.update_columns(notify_error: response.is_a?(Net::HTTPSuccess) ? nil : "HTTP #{response.code}")
+    "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
   rescue WebhookTarget::Blocked => e
-    @incident.update_columns(notify_error: "not sent: #{e.message}")
+    "not sent: #{e.message}"
   rescue StandardError
     # Details (connection refused vs timeout) would map out other hosts.
-    @incident.update_columns(notify_error: "delivery failed")
+    "delivery failed"
+  end
+
+  # One message per user, so nobody sees anyone else's address. A server that
+  # refuses one message still gets the others. Any other failure (down,
+  # hanging, bad credentials) ends the attempt: repeating it for every user
+  # would hold up the remaining policies. The details only go to the log.
+  def deliver_email(recipients)
+    data = payload
+    failed = false
+    recipients.each do |recipient|
+      Timeout.timeout(EMAIL_DEADLINE, EmailDeadlineExceeded) do
+        AlertMailer.incident(recipient, data).deliver_now
+      end
+    rescue Net::SMTPFatalError, Net::SMTPServerBusy, Net::SMTPSyntaxError => e
+      failed = true
+      log_email_failure(e)
+    end
+    "email delivery failed" if failed
+  rescue StandardError => e
+    log_email_failure(e)
+    "email delivery failed"
+  end
+
+  def log_email_failure(error)
+    Rails.logger.warn("[alert email] incident #{@incident.id}: #{error.class}: #{error.message}")
   end
 end

@@ -6,7 +6,7 @@
     <%= f.label :role %><%= f.select :role, [["Member: sees all apps", "member"], ["Admin: also manages users", "admin"]] %>
   </div>
   <% unless @user.persisted? %>
-    <p class="muted">You'll get a setup link to send them; they choose their own password there. There's no email from RubyAPM.</p>
+    <p class="muted">You'll get a setup link to send them; they choose their own password there. RubyAPM doesn't email it.</p>
   <% end %>
   <div class="form-actions"><%= f.submit(@user.persisted? ? "Save" : "Add user") %> <%= link_to "Cancel", users_path %></div>
 <% end %>

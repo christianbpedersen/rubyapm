@@ -11,6 +11,13 @@
     </div>
   <% end %>
 </div></div>
+<div class="panel">
+  <%= form_with url: assign_app_error_path(current_app, @group.fingerprint, **range_params), method: :patch, class: "inline" do %>
+    <%= label_tag :assignee_id, "Assignee" %>
+    <%= select_tag :assignee_id, options_from_collection_for_select(@users, :id, :display_name, @group.assignee_id), include_blank: "Unassigned" %>
+    <%= submit_tag "Save", name: nil %>
+  <% end %>
+</div>
 <div class="tiles">
   <div class="tile"><div class="label">In window</div><div class="value"><%= fmt_count(@series.sum) %></div></div>
   <div class="tile"><div class="label">All time</div><div class="value"><%= fmt_count(@group.total_count) %></div></div>
