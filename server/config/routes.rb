@@ -90,6 +90,7 @@ Rails.application.routes.draw do
     resources :errors, only: %i[index show], param: :fingerprint do
       patch :status, on: :member
       patch :assign, on: :member
+      get "events/:event_id", action: :event, on: :member, as: :event
     end
     get "hosts", to: "hosts#index", as: :hosts
     resources :alerts, except: :show
