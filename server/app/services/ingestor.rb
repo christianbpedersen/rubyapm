@@ -6,6 +6,7 @@ class Ingestor
   CATEGORIES = %w[middleware controller view activerecord database external cache custom job graphql].freeze
   HIST_SIZE = 56
   MAX_NAME = 255
+  MAX_EVENTS_PER_GROUP_PER_HOUR = 100
 
   class InvalidPayload < StandardError; end
 
@@ -236,15 +237,31 @@ class Ingestor
     at = e["ts"]
     rows << {
       app_id: @app.id, event_id: e["id"].downcase, fingerprint: fingerprints[error_key(e)] || fingerprint_of(e),
-      ts: at.is_a?(Numeric) && at.to_f.finite? && at.between?(0, 1e11) ? Time.at(at.to_f).utc : bucket_ts, data: storable(e)
+      ts: at.is_a?(Numeric) && at.to_f.finite? && at.between?(0, 1e11) ? Time.at(at.to_f).utc : bucket_ts, data: storable(e),
+      hostname: storable(@doc["host"].to_s).presence
     }
   end
 
   # The unique key makes a re-sent event a no-op.
   def insert_events(rows)
-    rows.each_slice(500) do |slice|
+    within_hourly_cap(rows).each_slice(500) do |slice|
       inserted = ErrorEvent.insert_all(slice, unique_by: %i[app_id event_id], returning: %i[id], record_timestamps: false).length
       @counts["error_events"] += inserted if inserted.positive?
+    end
+  end
+
+  # The events there is still room for. Counting is safe against concurrent
+  # ingests: the upsert of their error group, earlier in this transaction,
+  # holds that group's row lock until commit.
+  def within_hourly_cap(rows)
+    return rows if rows.empty?
+
+    # Already stored events must not take up room meant for new ones.
+    stored = ErrorEvent.where(app_id: @app.id, event_id: rows.map { |r| r[:event_id] }).pluck(:event_id).to_set
+    fresh = rows.reject { |r| stored.include?(r[:event_id]) }.uniq { |r| r[:event_id] }
+    fresh.group_by { |r| [r[:fingerprint], r[:ts].beginning_of_hour] }.flat_map do |(fingerprint, hour), group|
+      count = ErrorEvent.where(app_id: @app.id, fingerprint: fingerprint, ts: hour...(hour + 1.hour)).count
+      group.first([MAX_EVENTS_PER_GROUP_PER_HOUR - count, 0].max)
     end
   end
 
