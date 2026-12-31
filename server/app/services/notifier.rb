@@ -15,11 +15,13 @@ class Notifier
 
   class EmailDeadlineExceeded < StandardError; end
 
-  def self.deliver(incident, event)
-    new(incident, event).deliver
+  # +errors+ is [[fingerprint, count], ...] for an opened error_count incident.
+  def self.deliver(incident, event, errors: [])
+    new(incident, event, errors: errors).deliver
   end
 
-  def initialize(incident, event)
+  def initialize(incident, event, errors: [])
+    @errors = errors
     @incident = incident
     @event = event
     @policy = incident.alert_policy
@@ -29,22 +31,18 @@ class Notifier
     app = @incident.app
     value = @event == :opened ? @incident.opened_value : @incident.last_value
     verb = @event == :opened ? "🔴 Opened" : "✅ Resolved"
+    listed = error_details
     {
-      text: "#{verb}: #{app.name} · #{@policy.name} — #{@policy.metric_label} is #{@policy.format_value(value)} " \
-            "(threshold #{@policy.comparison} #{@policy.format_value(@incident.threshold)}). #{url}",
+      text: "#{verb}: #{app.name} · #{@policy.name} — #{summary(value, listed)} #{url}",
       event: @event.to_s, app: app.name, policy: @policy.name, metric: @policy.metric,
       value: value, threshold: @incident.threshold, comparison: @policy.comparison,
-      transaction: @policy.tx_name, opened_at: @incident.opened_at.iso8601, closed_at: @incident.closed_at&.iso8601, url: url
+      transaction: @policy.tx_name, opened_at: @incident.opened_at.iso8601, closed_at: @incident.closed_at&.iso8601, url: url,
+      **(@policy.error_count? ? { errors: listed } : {})
     }
   end
 
-  # RUBY_APM_BASE_URL may carry a path prefix (https://host/apm).
   def url
-    base = URI(self.class.base_url)
-    Rails.application.routes.url_helpers.app_alerts_url(
-      @incident.app, incident: @incident.id, protocol: base.scheme, host: base.host,
-      port: (base.port unless base.port == base.default_port), script_name: base.path.chomp("/")
-    )
+    link(:app_alerts_url, incident: @incident.id)
   end
 
   # Records the outcome of this event on the incident: what failed in
@@ -64,6 +62,42 @@ class Notifier
   end
 
   private
+
+  def summary(value, listed)
+    threshold = @policy.format_value(@incident.threshold)
+    unless @policy.error_count?
+      return "#{@policy.metric_label} is #{@policy.format_value(value)} (threshold #{@policy.comparison} #{threshold})."
+    end
+
+    window = "#{@policy.window_minutes} min"
+    return "no error has occurred more than #{threshold} in #{window} for a full window." if @event == :resolved
+
+    lines = listed.map do |e|
+      "#{e[:error_class]}: #{e[:message]} — #{@policy.format_value(e[:count])} in #{window} #{e[:url]}"
+    end
+    "more than #{threshold} in #{window}:\n#{lines.join("\n")}\nAlert:"
+  end
+
+  def error_details
+    groups = ErrorGroup.where(app_id: @incident.app_id, fingerprint: @errors.map(&:first)).index_by(&:fingerprint)
+    @errors.filter_map do |fingerprint, count|
+      next unless (group = groups[fingerprint])
+
+      # Angle brackets are markup to Slack: a message must not ping a channel.
+      message = group.message.to_s.squish.truncate(120).tr("<>", "‹›")
+      { error_class: group.error_class.tr("<>", "‹›"), message: message, count: count.to_i,
+        url: link(:app_error_url, fingerprint) }
+    end
+  end
+
+  # A dashboard URL under RUBY_APM_BASE_URL, which may carry a path prefix.
+  def link(helper, *args, **params)
+    base = URI(self.class.base_url)
+    Rails.application.routes.url_helpers.public_send(
+      helper, @incident.app, *args, **params, protocol: base.scheme, host: base.host,
+      port: (base.port unless base.port == base.default_port), script_name: base.path.chomp("/")
+    )
+  end
 
   # Returns nil, or what to show about the failure.
   def deliver_webhook
