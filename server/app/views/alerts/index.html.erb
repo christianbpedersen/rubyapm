@@ -15,12 +15,19 @@
     <% end %>
   </div>
 <% end %>
+<%= render "shared/silent_app" %>
 <% @open.each do |i| %>
   <div class="callout bad">
+  <% if i.alert_policy.not_reporting? %>
+    <strong>Open: <%= i.alert_policy.name %></strong> since <%= time_ago(i.opened_at) %> —
+    no data since <%= time_ago(current_app.last_seen_at) %> ·
+    <%= link_to "investigate →", incident_drilldown_path(i) %>
+  <% else %>
     <strong>Open: <%= i.alert_policy.name %></strong> since <%= time_ago(i.opened_at) %> —
     now <%= i.alert_policy.format_value(i.last_value) %>, worst <%= i.alert_policy.format_value(i.peak_value) %>
     (threshold <%= i.alert_policy.comparison %> <%= i.alert_policy.format_value(i.threshold) %>) ·
     <%= link_to "investigate →", incident_drilldown_path(i) %>
+  <% end %>
   </div>
 <% end %>
 <div class="panel">
@@ -38,6 +45,8 @@
           <td>
             <% if !p.enabled %><span class="badge">disabled</span>
             <% elsif open %><span class="badge bad">incident</span>
+            <% elsif current_app.silent? %><span class="badge warn">no data</span>
+            <% elsif p.not_reporting? && !current_app.last_seen_at %><span class="badge">pending</span>
             <% elsif p.last_evaluated_at %><span class="badge good">ok</span>
             <% else %><span class="badge">pending</span><% end %>
           </td>

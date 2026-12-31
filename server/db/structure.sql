@@ -187,7 +187,8 @@ CREATE TABLE public.apps (
     apdex_t double precision DEFAULT 500.0 NOT NULL,
     last_seen_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    reporting_since timestamp(6) without time zone
 );
 
 
@@ -395,6 +396,37 @@ CREATE SEQUENCE public.error_rollups_id_seq
 --
 
 ALTER SEQUENCE public.error_rollups_id_seq OWNED BY public.error_rollups.id;
+
+
+--
+-- Name: heartbeats; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.heartbeats (
+    id bigint NOT NULL,
+    name character varying NOT NULL,
+    since timestamp(6) without time zone NOT NULL,
+    beat_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: heartbeats_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.heartbeats_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: heartbeats_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.heartbeats_id_seq OWNED BY public.heartbeats.id;
 
 
 --
@@ -1036,6 +1068,13 @@ ALTER TABLE ONLY public.error_rollups ALTER COLUMN id SET DEFAULT nextval('publi
 
 
 --
+-- Name: heartbeats id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.heartbeats ALTER COLUMN id SET DEFAULT nextval('public.heartbeats_id_seq'::regclass);
+
+
+--
 -- Name: hosts id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1211,6 +1250,14 @@ ALTER TABLE ONLY public.error_groups
 
 ALTER TABLE ONLY public.error_rollups
     ADD CONSTRAINT error_rollups_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: heartbeats heartbeats_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.heartbeats
+    ADD CONSTRAINT heartbeats_pkey PRIMARY KEY (id);
 
 
 --
@@ -1534,6 +1581,13 @@ CREATE UNIQUE INDEX index_error_groups_on_app_id_and_fingerprint ON public.error
 --
 
 CREATE INDEX index_error_groups_on_assignee_id ON public.error_groups USING btree (assignee_id);
+
+
+--
+-- Name: index_heartbeats_on_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_heartbeats_on_name ON public.heartbeats USING btree (name);
 
 
 --

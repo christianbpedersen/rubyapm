@@ -30,8 +30,7 @@ class Notifier
     value = @event == :opened ? @incident.opened_value : @incident.last_value
     verb = @event == :opened ? "🔴 Opened" : "✅ Resolved"
     {
-      text: "#{verb}: #{app.name} · #{@policy.name} — #{@policy.metric_label} is #{@policy.format_value(value)} " \
-            "(threshold #{@policy.comparison} #{@policy.format_value(@incident.threshold)}). #{url}",
+      text: "#{verb}: #{app.name} · #{@policy.name} — #{summary(value)}. #{url}",
       event: @event.to_s, app: app.name, policy: @policy.name, metric: @policy.metric,
       value: value, threshold: @incident.threshold, comparison: @policy.comparison,
       transaction: @policy.tx_name, opened_at: @incident.opened_at.iso8601, closed_at: @incident.closed_at&.iso8601, url: url
@@ -64,6 +63,16 @@ class Notifier
   end
 
   private
+
+  def summary(value)
+    unless @policy.not_reporting?
+      return "#{@policy.metric_label} is #{@policy.format_value(value)} " \
+             "(threshold #{@policy.comparison} #{@policy.format_value(@incident.threshold)})"
+    end
+    return "the app is reporting again" if @event == :resolved
+
+    "the app is not reporting: no data for #{@policy.format_value(value)}"
+  end
 
   # Returns nil, or what to show about the failure.
   def deliver_webhook

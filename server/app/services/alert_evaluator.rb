@@ -1,21 +1,34 @@
 # Checks every enabled policy against its last `window_minutes` of complete
 # minutes, opens an incident when the condition is breached and closes it
-# once the metric is back on the right side of the threshold.
+# once the metric is back on the right side of the threshold. An app that has
+# gone silent has not recovered: its incidents stay open, and its "not
+# reporting" policy opens one.
 class AlertEvaluator
   INGEST_LAG = Metrics::INGEST_LAG
 
+  # Longest pause after the last payload at which the app still counts as reporting.
+  REPORTING_GAP = 90.seconds
+
   def self.run(now: Time.current)
-    AlertPolicy.enabled.includes(:app).find_each { |policy| new(policy, now: now).evaluate }
+    alerts_since = Heartbeat.beat("alerts", now).since
+    AlertPolicy.enabled.includes(:app).find_each { |policy| new(policy, now: now, alerts_since: alerts_since).evaluate }
+  ensure
+    # Again at the end, so a slow run is not mistaken for a stopped server.
+    Heartbeat.where(name: "alerts").update_all(beat_at: Time.current)
   end
 
   attr_reader :policy, :value, :samples
 
-  def initialize(policy, now: Time.current)
+  # +alerts_since+: since when alerts have been evaluated without a break.
+  def initialize(policy, now: Time.current, alerts_since: nil)
     @policy = policy
     @now = now
+    @alerts_since = alerts_since
   end
 
   def evaluate
+    return evaluate_not_reporting if policy.not_reporting?
+
     @value, @samples = measure
     policy.update_columns(last_value: @value, last_evaluated_at: @now)
     incident = policy.open_incident
@@ -28,9 +41,8 @@ class AlertEvaluator
       else
         open_incident
       end
-    elsif incident && (measurable || @samples.zero?)
-      incident.update!(closed_at: @now, last_value: @value)
-      Notifier.deliver(incident, :resolved)
+    elsif incident && recovered?(measurable)
+      close(incident)
     end
   end
 
@@ -52,6 +64,55 @@ class AlertEvaluator
   end
 
   private
+
+  # The value is the number of whole minutes since the last payload.
+  def evaluate_not_reporting
+    seen = policy.app.last_seen_at
+    @value = seen && [((@now - seen) / 60).floor, 0].max
+    policy.update_columns(last_value: @value, last_evaluated_at: @now)
+    return unless seen # never reported
+
+    incident = policy.open_incident
+    if incident.nil?
+      open_incident if silent_long_enough?(seen)
+    elsif seen > incident.opened_at
+      close(incident)
+    else
+      incident.update!(last_value: @value, peak_value: worst(incident.peak_value, @value))
+    end
+  end
+
+  def silent_long_enough?(seen)
+    alerts_since = @alerts_since || Heartbeat.find_by(name: "alerts")&.since
+    since = alerts_since && Heartbeat.listening_since(alerts_since, @now)
+    since.present? && @now - [seen, since].max >= App::SILENT_AFTER
+  end
+
+  # Whether a condition that is no longer breached means things are better,
+  # rather than that the data stopped coming.
+  def recovered?(measurable)
+    case policy.metric
+    when "throughput" then measurable # silence is 0 rpm
+    when "slow_queries" then reporting_throughout_window? # a rate: missing minutes lower it
+    else
+      measurable ? reporting? : @samples.zero? && reporting_throughout_window?
+    end
+  end
+
+  def reporting?
+    seen = policy.app.last_seen_at
+    seen.nil? || @now - seen <= [policy.window_minutes.minutes, REPORTING_GAP].min
+  end
+
+  def reporting_throughout_window?
+    since = policy.app.reporting_since
+    reporting? && (since.nil? || since <= window.first)
+  end
+
+  def close(incident)
+    incident.update!(closed_at: @now, last_value: @value)
+    Notifier.deliver(incident, :resolved)
+  end
 
   def open_incident
     incident = policy.incidents.create!(app_id: policy.app_id, opened_at: @now, threshold: policy.threshold,

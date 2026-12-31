@@ -7,6 +7,8 @@ class Ingestor
   HIST_SIZE = 56
   MAX_NAME = 255
   MAX_EVENTS_PER_GROUP_PER_HOUR = 100
+  # A pause between payloads longer than this starts a new run (apps.reporting_since).
+  REPORTING_BREAK = 2.minutes
 
   class InvalidPayload < StandardError; end
 
@@ -74,6 +76,7 @@ class Ingestor
       upsert_runtime
       # Apdex is scored by the agent, so the app's T must match what it used.
       attrs = { last_seen_at: Time.current }
+      attrs[:reporting_since] = Time.current if @app.last_seen_at.nil? || @app.last_seen_at < REPORTING_BREAK.ago
       attrs[:apdex_t] = @doc["apdex_t"].to_f if @doc["apdex_t"].to_f.positive?
       @app.update_columns(attrs)
     end
