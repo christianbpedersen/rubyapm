@@ -1,5 +1,7 @@
 class AddAlertEmails < ActiveRecord::Migration[8.0]
   def up
+    return if column_exists?(:users, :alert_emails)
+
     add_column :users, :alert_emails, :boolean, null: false, default: true
     # Which channels the last notification got through: "webhook", "email" or both.
     add_column :incidents, :notified_via, :string
