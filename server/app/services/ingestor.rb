@@ -213,11 +213,14 @@ class Ingestor
 
     group = groups[fingerprint] ||= {
       app_id: @app.id, fingerprint: fingerprint, error_class: klass, message: message,
-      backtrace: Array(e["backtrace"]).map(&:to_s), total_count: 0, first_seen_at: ts, last_seen_at: last,
+      backtrace: Array(e["backtrace"]).map(&:to_s), total_count: 0, first_seen_at: last, last_seen_at: last,
       last_tx_name: name, last_uri: e["uri"], handled: true
     }
     group[:handled] &&= e["handled"] == true # agents before 0.2.3 send no flag: unhandled
     group[:total_count] += count
+    # The minute's start would overstate the age by up to 59 s. A row carries
+    # only its latest time, which is exact when it counted one occurrence.
+    group[:first_seen_at] = [group[:first_seen_at], last].min
     group[:last_seen_at] = [group[:last_seen_at], last].max
 
     row = err_rows[[ts, fingerprint, type, name]] ||= {
