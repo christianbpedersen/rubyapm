@@ -34,9 +34,9 @@ class Metrics
   def initialize(app, range: nil, from: nil, to: nil, exact: false)
     @app = app
     @exact = exact
-    now = Time.current.utc
+    now = @now = Time.current.utc
     if from.present? && to.present?
-      # Clamp arbitrary URLs to something sane: within a month, not in the future.
+      # Clamp arbitrary URLs to something sane: within a month, at most an hour ahead.
       @to = Time.at(to.to_i.clamp(0, now.to_i + 3600)).utc
       @from = Time.at(from.to_i).utc.clamp(@to - MAX_SPAN, @to)
       @to = @from + 1.minute if @to <= @from
@@ -57,11 +57,12 @@ class Metrics
     end
     # Align window to bins so the first and last points are full buckets.
     @from = Time.at((@from.to_i / @step) * @step).utc unless @exact
-    @to_bin = if @range
-                # Live windows end at the last bin that has closed and had
-                # time to arrive (agents flush every ~10 s); a half-filled
-                # current bin would look like a sudden drop.
-                ((@to.to_i - INGEST_LAG - @step) / @step) * @step
+    @to_bin = if @range || (!@exact && @to > now)
+                # Live windows (a range, or a from/to reaching past now) end
+                # at the last bin that has closed and had time to arrive
+                # (agents flush every ~10 s); a half-filled current bin would
+                # look like a sudden drop.
+                (([@to, now].min.to_i - INGEST_LAG - @step) / @step) * @step
               else
                 ((@to.to_i - (@exact ? 1 : 0)) / @step) * @step
               end
@@ -76,8 +77,10 @@ class Metrics
 
   INGEST_LAG = 15
 
+  # The minutes per-minute figures are divided by. The part of a window that
+  # has not happened yet cannot have traffic, so it does not count.
   def span_minutes
-    [(@to - @from) / 60.0, 1.0].max
+    [([@to, @now].min - @from) / 60.0, 1.0].max
   end
 
   def bins
