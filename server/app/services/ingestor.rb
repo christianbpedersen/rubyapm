@@ -57,6 +57,12 @@ class Ingestor
       SQL
       upsert(ErrorGroup, groups.values, %i[app_id fingerprint], <<~SQL)
         total_count = error_groups.total_count + EXCLUDED.total_count,
+        first_revision = CASE WHEN EXCLUDED.first_seen_at < error_groups.first_seen_at
+                              THEN EXCLUDED.first_revision ELSE error_groups.first_revision END,
+        first_seen_at = LEAST(error_groups.first_seen_at, EXCLUDED.first_seen_at),
+        last_revision = CASE WHEN EXCLUDED.last_rev_at >= error_groups.last_rev_at OR error_groups.last_rev_at IS NULL
+                             THEN COALESCE(EXCLUDED.last_revision, error_groups.last_revision) ELSE error_groups.last_revision END,
+        last_rev_at = GREATEST(error_groups.last_rev_at, EXCLUDED.last_rev_at),
         last_seen_at = GREATEST(error_groups.last_seen_at, EXCLUDED.last_seen_at),
         last_tx_name = EXCLUDED.last_tx_name, last_uri = EXCLUDED.last_uri, message = EXCLUDED.message,
         handled = error_groups.handled AND EXCLUDED.handled
@@ -196,11 +202,14 @@ class Ingestor
     group = groups[fingerprint] ||= {
       app_id: @app.id, fingerprint: fingerprint, error_class: klass, message: message,
       backtrace: Array(e["backtrace"]).map(&:to_s), total_count: 0, first_seen_at: ts, last_seen_at: last,
-      last_tx_name: name, last_uri: e["uri"], handled: true
+      last_tx_name: name, last_uri: e["uri"], handled: true,
+      first_revision: revision, last_revision: revision, last_rev_at: nil
     }
     group[:handled] &&= e["handled"] == true # agents before 0.2.3 send no flag: unhandled
     group[:total_count] += count
+    group[:first_seen_at] = [group[:first_seen_at], ts].min
     group[:last_seen_at] = [group[:last_seen_at], last].max
+    group[:last_rev_at] = group[:last_seen_at] if revision
 
     row = err_rows[[ts, fingerprint, type, name]] ||= {
       app_id: @app.id, ts: ts, fingerprint: fingerprint, tx_type: type, tx_name: name, count: 0
@@ -264,10 +273,14 @@ class Ingestor
     buckets.select { |b| (id = uuid.call(b)).nil? || inserted.include?(id) }
   end
 
+  # The deployed code revision, as deployments and error groups store it.
+  def revision
+    @doc["revision"].to_s.first(64).presence
+  end
+
   # The first process to report a revision marks when it was deployed.
   def record_deployment
-    revision = @doc["revision"].to_s.first(64)
-    return if revision.empty?
+    return unless revision
 
     at = @doc["booted_at"] ? Time.at(@doc["booted_at"].to_f).utc : Time.current
     known = Deployment.where(app_id: @app.id, revision: revision).pick(:deployed_at)

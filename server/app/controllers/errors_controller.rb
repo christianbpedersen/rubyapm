@@ -9,6 +9,8 @@ class ErrorsController < ApplicationController
 
   def show
     @group = ErrorGroup.find_by!(app_id: current_app.id, fingerprint: params[:fingerprint])
+    @releases = Deployment.where(app_id: current_app.id, revision: [@group.first_revision, @group.last_revision].compact)
+                          .index_by(&:revision)
     @series = metrics.error_series(fingerprint: @group.fingerprint)
     @by_tx = ErrorRollup.where(app_id: current_app.id, fingerprint: @group.fingerprint, ts: metrics.from..metrics.to)
                         .group(:tx_type, :tx_name).order(Arel.sql("sum(count) DESC")).pluck(:tx_type, :tx_name, Arel.sql("sum(count)"))

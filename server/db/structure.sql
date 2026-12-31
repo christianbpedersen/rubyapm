@@ -269,7 +269,10 @@ CREATE TABLE public.error_groups (
     total_count bigint DEFAULT 0 NOT NULL,
     first_seen_at timestamp(6) without time zone,
     last_seen_at timestamp(6) without time zone,
-    handled boolean DEFAULT false NOT NULL
+    handled boolean DEFAULT false NOT NULL,
+    first_revision character varying,
+    last_revision character varying,
+    last_rev_at timestamp(6) without time zone
 );
 
 
@@ -1392,6 +1395,13 @@ CREATE UNIQUE INDEX index_error_groups_on_app_id_and_fingerprint ON public.error
 
 
 --
+-- Name: index_error_groups_on_app_id_and_first_revision; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_error_groups_on_app_id_and_first_revision ON public.error_groups USING btree (app_id, first_revision);
+
+
+--
 -- Name: index_hosts_on_app_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1558,6 +1568,7 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231000001'),
 ('20261202000001'),
 ('20261124000002'),
 ('20261124000001'),
