@@ -10,7 +10,10 @@
     <div class="form-grid">
       <%= f.label :name %><%= f.text_field :name %>
       <%= f.label :email %><% if current_user.admin? %><%= f.email_field :email, required: true, autocomplete: "username" %><% else %><span class="muted"><%= current_user.email %> (an admin can change it)</span><% end %>
+      <%= f.label :alert_emails, "Alert emails" %>
+      <label><%= f.check_box :alert_emails %> Email me when an alert incident opens or resolves</label>
     </div>
+    <% unless SmtpSettings.configured? %><p class="muted">This server has no SMTP settings yet, so no alert emails are sent.</p><% end %>
     <div class="form-actions"><%= f.submit "Save" %></div>
   <% end %>
   <%= form_with url: password_account_path, method: :patch, class: "panel form-panel" do |f| %>

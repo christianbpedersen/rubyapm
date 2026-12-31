@@ -382,7 +382,8 @@ CREATE TABLE public.incidents (
     last_value double precision,
     notify_error character varying,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    notified_via character varying
 );
 
 
@@ -876,7 +877,8 @@ CREATE TABLE public.users (
     last_sign_in_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    last_sign_in_via character varying
+    last_sign_in_via character varying,
+    alert_emails boolean DEFAULT true NOT NULL
 );
 
 
@@ -1558,6 +1560,7 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231000001'),
 ('20261202000001'),
 ('20261124000002'),
 ('20261124000001'),

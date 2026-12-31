@@ -23,6 +23,7 @@ class User < ApplicationRecord
   end
 
   scope :admins, -> { where(role: "admin") }
+  scope :alert_recipients, -> { where(alert_emails: true) }
 
   def admin? = role == "admin"
   def activated? = password_digest.present?
