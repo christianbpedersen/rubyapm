@@ -125,8 +125,8 @@ counted inside the ActiveRecord segments).
   sign-in can be limited to admins as a break-glass. Responses must be signed
   by the IdP's certificate, addressed to this SP, unexpired, answer the
   pending request (when SP-initiated), and each assertion works once.
-- Alerts: per-app policies (Apdex, error rate, p95, average, throughput,
-  external API latency, slow queries), evaluated every minute over complete
+- Alerts: per-app policies (Apdex, error rate, occurrences of one error, p95,
+  average, throughput, external API latency, slow queries), evaluated every minute over complete
   minutes, with incidents that open and resolve. Each policy can post to a
   Slack-compatible webhook, and with SMTP configured every user is emailed too
   (see [server/README.md](server/README.md)). New apps get three defaults.

@@ -137,7 +137,9 @@ module ApplicationHelper
   def incident_drilldown_path(incident)
     policy = incident.alert_policy
     zoom = incident.zoom_range
-    if policy.metric == "external_avg" && policy.target.present?
+    if policy.error_count? && incident.error_fingerprint
+      app_error_path(incident.app, incident.error_fingerprint, **zoom)
+    elsif policy.metric == "external_avg" && policy.target.present?
       app_external_host_path(incident.app, policy.target, **zoom)
     elsif policy.metric == "slow_queries"
       app_slow_queries_path(incident.app, **zoom)

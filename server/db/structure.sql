@@ -454,7 +454,9 @@ CREATE TABLE public.incidents (
     notify_error character varying,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    notified_via character varying
+    notified_via character varying,
+    error_fingerprint character varying,
+    last_breached_at timestamp(6) without time zone
 );
 
 
@@ -1727,6 +1729,7 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231000007'),
 ('20261231000006'),
 ('20261231000005'),
 ('20261231000004'),
