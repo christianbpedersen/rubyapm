@@ -557,7 +557,8 @@ CREATE TABLE public.segment_rollups (
     total double precision DEFAULT 0.0 NOT NULL,
     excl double precision DEFAULT 0.0 NOT NULL,
     min double precision,
-    max double precision
+    max double precision,
+    failed bigint DEFAULT 0 NOT NULL
 );
 
 
@@ -1558,6 +1559,7 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231000001'),
 ('20261202000001'),
 ('20261124000002'),
 ('20261124000001'),

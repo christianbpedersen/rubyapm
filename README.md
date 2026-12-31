@@ -191,7 +191,7 @@ tools are read-only and return JSON with links back to the dashboard:
 | `apm_trace` | a sampled slow request as a call tree |
 | `apm_sql` / `apm_slow_queries` / `apm_sql_statement` | SQL ranking, N+1 flags, slow queries, EXPLAIN plans and findings |
 | `apm_errors` | error groups; with a fingerprint, the backtrace and affected transactions |
-| `apm_external_services` | outbound HTTP by host |
+| `apm_external_services` | outbound HTTP by host, with failed calls and failure rate |
 | `apm_deployments` | deploys; with an id or revision, a before/after comparison |
 | `apm_incidents` | alert policies and incidents |
 
