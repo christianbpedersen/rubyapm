@@ -1,0 +1,17 @@
+<% content_for :title, @event.data["class"].to_s %>
+<% content_for :crumb, @event.data["class"].to_s %>
+<div class="page-head"><div><h1 class="mono"><%= @event.data["class"] %></h1><div class="sub"><%= @event.data["message"] %></div></div></div>
+<div class="panel">
+  <%= link_to "All events of this error", app_error_path(current_app, @group.fingerprint, **range_params) %>
+  <% if @older %> · <%= link_to "← Older", event_app_error_path(current_app, @group.fingerprint, @older.event_id, **range_params), rel: "prev" %><% end %>
+  <% if @newer %> · <%= link_to "Newer →", event_app_error_path(current_app, @group.fingerprint, @newer.event_id, **range_params), rel: "next" %><% end %>
+</div>
+<div class="panel">
+  <dl class="kv">
+    <dt>Time</dt><dd><%= @event.ts.strftime("%Y-%m-%d %H:%M:%S.%L UTC") %></dd>
+    <dt>Handled</dt><dd><%= @event.data["handled"] == true ? "yes" : "no" %></dd>
+    <dt>Transaction</dt><dd><%= tx_link(@event.data["tx_type"].to_s, @event.data["tx"].to_s) %></dd>
+    <dt>Host</dt><dd class="mono"><%= @event.hostname.presence || "–" %></dd>
+    <dt>URI</dt><dd class="mono"><%= @event.data["uri"].presence || "–" %></dd>
+  </dl>
+</div>

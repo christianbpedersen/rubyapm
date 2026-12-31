@@ -1,7 +1,7 @@
 class ErrorsController < ApplicationController
   before_action :load_app
 
-  before_action :load_group, only: %i[show status assign]
+  before_action :load_group, only: %i[show event status assign]
 
   def index
     @status = ErrorGroup::STATUSES.include?(params[:status]) ? params[:status] : "unresolved"
@@ -21,6 +21,16 @@ class ErrorsController < ApplicationController
     @traces = Trace.where(app_id: current_app.id, error_class: @group.error_class, tx_name: @by_tx.map { |r| r[1] })
                    .where(ts: metrics.from..metrics.to).order(ts: :desc).limit(10)
     @last_window = window_around(rollups.maximum(:ts)) if @by_tx.empty?
+    @events = events_of(@group).order(ts: :desc, id: :desc).limit(20)
+  end
+
+  # One occurrence, with its neighbours in the group. Events can share a
+  # timestamp, so the row id breaks ties.
+  def event
+    events = events_of(@group)
+    @event = events.find_by!(event_id: params[:event_id])
+    @older = events.where("(ts, id) < (?, ?)", @event.ts, @event.id).order(ts: :desc, id: :desc).first
+    @newer = events.where("(ts, id) > (?, ?)", @event.ts, @event.id).order(ts: :asc, id: :asc).first
   end
 
   def status
@@ -51,5 +61,9 @@ class ErrorsController < ApplicationController
 
   def load_group
     @group = ErrorGroup.find_by!(app_id: current_app.id, fingerprint: params[:fingerprint])
+  end
+
+  def events_of(group)
+    ErrorEvent.where(app_id: current_app.id, fingerprint: group.fingerprint)
   end
 end

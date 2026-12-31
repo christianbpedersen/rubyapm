@@ -100,7 +100,8 @@ CREATE TABLE public.api_tokens (
     expires_at timestamp(6) without time zone,
     last_used_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    write_access boolean DEFAULT false NOT NULL
 );
 
 
@@ -263,7 +264,8 @@ CREATE TABLE public.error_events (
     event_id character varying NOT NULL,
     fingerprint character varying NOT NULL,
     ts timestamp(6) without time zone NOT NULL,
-    data jsonb NOT NULL
+    data jsonb NOT NULL,
+    hostname character varying
 );
 
 
@@ -1725,6 +1727,8 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231000006'),
+('20261231000005'),
 ('20261231000004'),
 ('20261231000003'),
 ('20261231000002'),
