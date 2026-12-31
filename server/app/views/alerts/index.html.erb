@@ -58,7 +58,7 @@
     <tbody>
       <% @incidents.each do |i| %>
         <tr style="<%= 'background: var(--accent-soft)' if i.id == @highlight %>">
-          <td data-sort-value="<%= i.opened_at.to_i %>"><%= i.opened_at.strftime("%b %-d %H:%M UTC") %></td>
+          <td data-sort-value="<%= i.opened_at.to_i %>"><%= local_time i.opened_at, :day_minute %></td>
           <td><%= i.alert_policy.name %> <%= tag.span("open", class: "badge bad") if i.open? %></td>
           <td class="num" data-sort-value="<%= i.duration.to_i %>"><%= distance_of_time_in_words(i.duration) %></td>
           <td class="num"><%= i.alert_policy.format_value(i.opened_value) %></td>

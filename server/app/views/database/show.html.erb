@@ -52,7 +52,7 @@
     <thead><tr><th>When</th><th>Transaction</th><th>Called from</th><th class="num">Duration</th></tr></thead>
     <tbody>
       <% @samples.each do |q| %>
-        <tr><td data-sort-value="<%= q.ts.to_f %>"><%= link_to q.ts.strftime("%H:%M:%S"), app_slow_query_path(current_app, q, **range_params) %></td><td><%= tx_link(q.tx_type, q.tx_name) %></td><td class="mono muted"><%= q.location %></td><td class="num"><%= fmt_ms(q.duration) %></td></tr>
+        <tr><td data-sort-value="<%= q.ts.to_f %>"><%= link_to local_time(q.ts, :time), app_slow_query_path(current_app, q, **range_params) %></td><td><%= tx_link(q.tx_type, q.tx_name) %></td><td class="mono muted"><%= q.location %></td><td class="num"><%= fmt_ms(q.duration) %></td></tr>
       <% end %>
     </tbody>
   </table>

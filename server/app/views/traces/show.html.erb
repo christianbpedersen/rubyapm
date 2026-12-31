@@ -4,7 +4,7 @@
 <div class="page-head">
   <div>
     <h1><%= tx_link(@trace.tx_type, @trace.tx_name) %></h1>
-    <div class="sub"><%= @trace.ts.strftime("%Y-%m-%d %H:%M:%S.%L UTC") %> · <span class="mono"><%= @trace.uri %></span> · <%= @trace.hostname %></div>
+    <div class="sub"><%= local_time @trace.ts, :date_time_ms %> · <span class="mono"><%= @trace.uri %></span> · <%= @trace.hostname %></div>
   </div>
 </div>
 <div class="tiles">

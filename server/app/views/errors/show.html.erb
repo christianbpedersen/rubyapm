@@ -26,8 +26,14 @@
     <%= submit_tag "Save", name: nil %>
   <% end %>
 </div>
+<% if @last_window %>
+  <div class="panel">
+    No occurrences in this window. Last seen <%= local_time @group.last_seen_at, :full_date_minute %> (<%= time_ago(@group.last_seen_at) %>).
+    <%= link_to "Show that time", app_error_path(current_app, @group.fingerprint, **@last_window) %>
+  </div>
+<% end %>
 <div class="tiles">
-  <div class="tile"><div class="label">In window</div><div class="value"><%= fmt_count(@series.sum) %></div></div>
+  <div class="tile"><div class="label">In window</div><div class="value"><%= fmt_count(@in_window) %></div></div>
   <div class="tile"><div class="label">All time</div><div class="value"><%= fmt_count(@group.total_count) %></div></div>
   <div class="tile"><div class="label">First seen</div><div class="value" style="font-size: 15px"><%= time_ago(@group.first_seen_at) %></div></div>
   <div class="tile"><div class="label">Last seen</div><div class="value" style="font-size: 15px"><%= time_ago(@group.last_seen_at) %></div></div>
@@ -48,7 +54,7 @@
       <% @status_changes.each do |c| %>
         <tr>
           <td><%= c.status == "unresolved" ? "Reopened" : c.status.capitalize %> by <%= c.user_name %></td>
-          <td class="num"><%= c.created_at.utc.strftime("%b %-d, %Y %H:%M UTC") %> <span class="muted">(<%= time_ago(c.created_at) %>)</span></td>
+          <td class="num"><%= local_time c.created_at, :full_date_minute %> <span class="muted">(<%= time_ago(c.created_at) %>)</span></td>
         </tr>
       <% end %>
     </tbody></table>
@@ -58,10 +64,10 @@
   <div class="panel-head"><h2>Latest events</h2></div>
   <% if @events.any? %>
     <table data-controller="table-sort">
-      <thead><tr><th>Time (UTC)</th><th>Transaction</th><th>Host</th></tr></thead>
+      <thead><tr><th>Time</th><th>Transaction</th><th>Host</th></tr></thead>
       <tbody><% @events.each do |e| %>
         <tr>
-          <td data-sort-value="<%= e.ts.to_f %>"><%= link_to e.ts.strftime("%b %-d %H:%M:%S"), event_app_error_path(current_app, @group.fingerprint, e.event_id, **range_params) %></td>
+          <td data-sort-value="<%= e.ts.to_f %>"><%= link_to local_time(e.ts, :day_time), event_app_error_path(current_app, @group.fingerprint, e.event_id, **range_params) %></td>
           <td><%= tx_link(e.data["tx_type"].to_s, e.data["tx"].to_s) %></td>
           <td class="mono"><%= e.hostname %></td>
         </tr>

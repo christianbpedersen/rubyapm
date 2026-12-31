@@ -5,6 +5,7 @@ class AppsController < ApplicationController
 
   def index
     @apps = App.order(:name)
+    @open_incidents = Incident.open.where(app: @apps).includes(:app, :alert_policy).order(:opened_at).group_by(&:app_id)
     @summaries = @apps.to_h do |app|
       m = Metrics.new(app, range: "1h")
       [app.id, { web: m.summary(m.app_scope(type: "web")), jobs: m.summary(m.app_scope(type: "job")),

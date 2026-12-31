@@ -4,7 +4,7 @@
 <div class="page-head">
   <div>
     <h1>Deploy <span class="mono"><%= @deployment.revision %></span></h1>
-    <div class="sub"><%= @deployment.deployed_at.strftime("%Y-%m-%d %H:%M:%S UTC") %> · first reported by <%= @deployment.hostname %> ·
+    <div class="sub"><%= local_time @deployment.deployed_at, :date_time %> · first reported by <%= @deployment.hostname %> ·
       <%= link_to "open this window on the overview →", app_path(current_app, **@zoom) %></div>
   </div>
   <div class="tabs">
@@ -17,7 +17,7 @@
 <% end %>
 <% @cmp.overlapping_incidents.each do |i| %>
   <div class="callout">
-    <strong>Also in this window:</strong> alert “<%= i.alert_policy.name %>” was open <%= i.opened_at.strftime("%H:%M") %>–<%= i.closed_at ? i.closed_at.strftime("%H:%M") : "now" %> UTC
+    <strong>Also in this window:</strong> alert “<%= i.alert_policy.name %>” was open <%= local_time i.opened_at, :minute, until_time: i.closed_at %><%= "–now" unless i.closed_at %>
     (<%= i.opened_at < @deployment.deployed_at ? "before" : "after" %> the deploy), so not every change below is the deploy's doing.
     <%= link_to "Look at it →", incident_drilldown_path(i) %>
   </div>

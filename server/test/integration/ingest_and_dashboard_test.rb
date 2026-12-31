@@ -15,6 +15,8 @@ class IngestAndDashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "ingests and renders every page" do
+    # The agent buckets by wall-clock minute, so keep both flushes inside one.
+    travel_to Time.current.beginning_of_minute - 30.seconds
     20.times do |i|
       fake_request("OrdersController#index", duration_ms: 100 + i,
                    sql: [["SELECT * FROM orders WHERE id = #{i}", 2, 12], ["SELECT * FROM orders WHERE status = 'open'", 80, 1]],

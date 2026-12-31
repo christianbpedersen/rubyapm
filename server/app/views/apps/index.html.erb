@@ -1,4 +1,5 @@
 <% content_for :title, "Applications" %>
+<% content_for :autorefresh, "1" %>
 <div class="page-head">
   <div><h1>Applications</h1><div class="sub">Last hour</div></div>
   <% if current_user&.admin? %><%= link_to "Add application", new_app_path, class: "button" %><% end %>
@@ -14,6 +15,9 @@
         <h2><%= link_to app.name, app_path(app) %></h2>
         <%= apdex_badge(s[:web][:apdex]) %>
       </div>
+      <% @open_incidents.fetch(app.id, []).each do |i| %>
+        <div class="callout bad"><span class="badge bad">Alert</span> <%= link_to i.alert_policy.name, incident_drilldown_path(i) %></div>
+      <% end %>
       <div class="mini-stats">
         <div><span>Throughput</span><strong><%= fmt_rpm(s[:web][:rpm]) %></strong></div>
         <div><span>Avg</span><strong><%= fmt_ms(s[:web][:avg]) %></strong></div>

@@ -137,7 +137,9 @@ module ApplicationHelper
   def incident_drilldown_path(incident)
     policy = incident.alert_policy
     zoom = incident.zoom_range
-    if policy.metric == "external_avg" && policy.target.present?
+    if policy.error_count? && incident.error_fingerprint
+      app_error_path(incident.app, incident.error_fingerprint, **zoom)
+    elsif policy.metric == "external_avg" && policy.target.present?
       app_external_host_path(incident.app, policy.target, **zoom)
     elsif policy.metric == "slow_queries"
       app_slow_queries_path(incident.app, **zoom)
@@ -146,6 +148,22 @@ module ApplicationHelper
     else
       app_path(incident.app, type: policy.tx_type, **zoom)
     end
+  end
+
+  # Layouts for local_time; local_time_controller.js has the same set.
+  CLOCK_FORMATS = {
+    time: "%H:%M:%S", minute: "%H:%M", day_minute: "%b %-d %H:%M", day_time: "%b %-d %H:%M:%S", month_time: "%m-%d %H:%M:%S",
+    date_time: "%Y-%m-%d %H:%M:%S", date_time_ms: "%Y-%m-%d %H:%M:%S.%L", full_date_minute: "%b %-d, %Y %H:%M"
+  }.freeze
+
+  # A clock time in the viewer's time zone. The server does not know the zone,
+  # so it renders UTC and the local-time controller rewrites it in the browser.
+  # +until_time+ makes it a range ending at that hour and minute.
+  def local_time(time, format, until_time: nil)
+    text = time.utc.strftime(CLOCK_FORMATS.fetch(format))
+    text += "–#{until_time.utc.strftime(CLOCK_FORMATS[:minute])}" if until_time
+    tag.time("#{text} UTC", datetime: time.utc.iso8601(3),
+             data: { controller: "local-time", local_time_format_value: format, local_time_until_value: until_time&.utc&.iso8601(3) }.compact)
   end
 
   def time_ago(t)

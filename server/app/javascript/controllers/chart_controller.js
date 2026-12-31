@@ -106,7 +106,7 @@ export default class extends Controller {
             backgroundColor: tooltipBg, padding: 10, cornerRadius: 8, boxPadding: 4, usePointStyle: true,
             titleFont: { size: 12, weight: "600" }, bodyFont: { size: 12 }, footerFont: { size: 12 },
             callbacks: {
-              title: (items) => (isTime && items.length ? new Date(items[0].parsed.x * 1000).toLocaleString() : items[0]?.label),
+              title: (items) => (isTime && items.length ? new Date(items[0].parsed.x * 1000).toLocaleString([], { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short" }) : items[0]?.label),
               label: (item) => `${item.dataset.label}: ${format(item.parsed.y, unit)}`,
               footer: (items) => (cfg.stacked && items.length > 1 ? `Total: ${format(items.reduce((s, i) => s + (i.parsed.y || 0), 0), unit)}` : ""),
             },

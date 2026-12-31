@@ -17,10 +17,15 @@ class ErrorsController < ApplicationController
     @status_changes = @group.status_changes.order(created_at: :desc, id: :desc)
     @users = User.order(:email)
     @series = metrics.error_series(fingerprint: @group.fingerprint)
-    @by_tx = ErrorRollup.where(app_id: current_app.id, fingerprint: @group.fingerprint, ts: metrics.from..metrics.to)
-                        .group(:tx_type, :tx_name).order(Arel.sql("sum(count) DESC")).pluck(:tx_type, :tx_name, Arel.sql("sum(count)"))
+    rollups = ErrorRollup.where(app_id: current_app.id, fingerprint: @group.fingerprint)
+    @by_tx = rollups.where(ts: metrics.from..metrics.to)
+                    .group(:tx_type, :tx_name).order(Arel.sql("sum(count) DESC")).pluck(:tx_type, :tx_name, Arel.sql("sum(count)"))
+    # A from/to window reaching past now has no chart bar for the bin still
+    # filling, so count its rows: "Show that time" can lead to just that bin.
+    @in_window = metrics.range ? @series.sum : @by_tx.sum { |r| r[2].to_i }
     @traces = Trace.where(app_id: current_app.id, error_class: @group.error_class, tx_name: @by_tx.map { |r| r[1] })
                    .where(ts: metrics.from..metrics.to).order(ts: :desc).limit(10)
+    @last_window = window_around(rollups.maximum(:ts)) if @by_tx.empty?
     @events = events_of(@group).order(ts: :desc, id: :desc).limit(20)
   end
 
@@ -52,6 +57,12 @@ class ErrorsController < ApplicationController
   end
 
   private
+
+  # An hour either side: compaction moves a row back to the start of its hour,
+  # up to 59 minutes before the traces it counted. Nil when nothing is stored.
+  def window_around(time)
+    { from: (time - 1.hour).to_i, to: (time + 1.hour).to_i } if time
+  end
 
   def load_group
     @group = ErrorGroup.find_by!(app_id: current_app.id, fingerprint: params[:fingerprint])

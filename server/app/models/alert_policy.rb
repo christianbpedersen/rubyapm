@@ -2,6 +2,7 @@ class AlertPolicy < ApplicationRecord
   METRICS = {
     "apdex" => { label: "Apdex", unit: "apdex", default: ["below", 0.85] },
     "error_rate" => { label: "Error rate (%)", unit: "%", default: ["above", 5] },
+    "error_count" => { label: "Occurrences of one error", unit: "times", default: ["above", 100] },
     "p95" => { label: "p95 response time (ms)", unit: "ms", default: ["above", 2000] },
     "avg" => { label: "Average response time (ms)", unit: "ms", default: ["above", 1000] },
     "throughput" => { label: "Throughput (rpm)", unit: "rpm", default: ["below", 1] },
@@ -20,6 +21,7 @@ class AlertPolicy < ApplicationRecord
   validates :window_minutes, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 60 }
   validates :min_samples, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :webhook_url_is_http
+  validate :error_count_is_an_upper_limit, if: :error_count?
 
   scope :enabled, -> { where(enabled: true) }
 
@@ -34,6 +36,8 @@ class AlertPolicy < ApplicationRecord
   def open_incident
     incidents.find_by(closed_at: nil)
   end
+
+  def error_count? = metric == "error_count"
 
   def breached?(value)
     return false if value.nil?
@@ -55,11 +59,17 @@ class AlertPolicy < ApplicationRecord
     when "apdex" then format("%.2f", v)
     when "%" then "#{v.round(2)}%"
     when "ms" then Metrics.format_ms(v)
+    when "times" then "#{v.round} #{'time'.pluralize(v.round)}"
     else "#{v.round(2)} rpm"
     end
   end
 
   private
+
+  def error_count_is_an_upper_limit
+    errors.add(:comparison, "must be “above” for this metric") unless comparison == "above"
+    errors.add(:threshold, "can’t be negative") if threshold&.negative?
+  end
 
   def webhook_url_is_http
     return if webhook_url.blank?
