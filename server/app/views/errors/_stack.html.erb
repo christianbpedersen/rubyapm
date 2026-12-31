@@ -1,0 +1,16 @@
+<%# Events from agents up to 0.2.7 have only the string backtrace. %>
+<% frames = Array(data["frames"]).grep(Hash) %>
+<% dropped = data["frames_dropped"].to_i %>
+<div class="panel">
+  <div class="panel-head"><h2>Backtrace</h2><% if frames.any? %><span class="hint">Innermost first</span><% end %></div>
+  <% if frames.empty? %>
+    <pre><%= Array(data["backtrace"]).join("\n") %></pre>
+  <% elsif dropped.positive? %>
+    <%# The agent keeps as many frames from each end. %>
+    <%= render "errors/frame_list", frames: frames.first(frames.size / 2) %>
+    <p class="muted"><%= pluralize(dropped, "frame") %> dropped from the middle of the stack</p>
+    <%= render "errors/frame_list", frames: frames.drop(frames.size / 2) %>
+  <% else %>
+    <%= render "errors/frame_list", frames: frames %>
+  <% end %>
+</div>

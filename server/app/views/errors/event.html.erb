@@ -15,3 +15,4 @@
     <dt>URI</dt><dd class="mono"><%= @event.data["uri"].presence || "–" %></dd>
   </dl>
 </div>
+<%= render "errors/stack", data: @event.data %>

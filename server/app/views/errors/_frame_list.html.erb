@@ -1,0 +1,10 @@
+<% frames.chunk { |f| f["in_app"] == true }.each do |in_app, run| %>
+  <% if in_app %>
+    <% run.each do |f| %><%= render "errors/frame", frame: f, in_app: true %><% end %>
+  <% else %>
+    <details class="library-frames">
+      <summary><%= pluralize(run.size, "library frame") %></summary>
+      <% run.each do |f| %><%= render "errors/frame", frame: f, in_app: false %><% end %>
+    </details>
+  <% end %>
+<% end %>

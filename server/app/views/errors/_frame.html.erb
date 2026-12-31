@@ -1,0 +1,4 @@
+<div class="<%= class_names("frame", "in-app": in_app) %>">
+  <span class="frame-file"><%= frame["filename"] %>:<%= frame["lineno"] %></span>
+  <% if frame["function"].present? %><span class="frame-function">in <%= frame["function"] %></span><% end %>
+</div>

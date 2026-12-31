@@ -82,6 +82,10 @@ pre {
   overflow-x: auto; white-space: pre-wrap; word-break: break-word; margin: 0; line-height: 1.5;
 }
 code.sql { color: var(--text); }
+.frame { font-family: var(--mono); font-size: 12px; line-height: 1.5; padding: 3px 10px; border-left: 3px solid transparent; color: var(--text-3); overflow-wrap: anywhere; }
+.frame.in-app { border-left-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 600; margin: 2px 0; }
+.frame-function { margin-left: 8px; font-weight: 400; }
+.library-frames summary { cursor: pointer; padding: 3px 10px 3px 13px; color: var(--text-3); font-size: 12px; }
 .icon { flex-shrink: 0; }
 
 /* ------------------------------------------------------------------ layout */
