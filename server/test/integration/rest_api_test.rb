@@ -1,6 +1,6 @@
 require "test_helper"
 
-# The read-only REST API, authenticated with a user's API key.
+# The REST API, authenticated with a user's API key.
 class RestApiTest < ActionDispatch::IntegrationTest
   include AgentHelpers
 
@@ -65,6 +65,18 @@ class RestApiTest < ActionDispatch::IntegrationTest
     assert_equal "abc1234", api("/apps/Shop/deployments")["deployments"].first["revision"]
     assert_equal "abc1234", api("/apps/Shop/deployments/abc")["deployment"]["revision"]
     assert api("/apps/Shop/incidents")["policies"].any?
+  end
+
+  test "error events carry the host they happened on" do
+    fake_request("OrdersController#show", duration_ms: 20, error: ArgumentError.new("bad id 7"))
+    flush!
+
+    fp = api("/apps/Shop/errors")["errors"].first["fingerprint"]
+    listed = api("/apps/Shop/errors/#{fp}/events")["events"].first
+    host = ErrorEvent.find_by!(app_id: @shop.id).hostname
+    assert host.present?
+    assert_equal host, listed["host"]
+    assert_equal host, api("/apps/Shop/events/#{listed['id']}")["host"]
   end
 
   test "errors are JSON with the right status" do

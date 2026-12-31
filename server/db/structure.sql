@@ -100,7 +100,8 @@ CREATE TABLE public.api_tokens (
     expires_at timestamp(6) without time zone,
     last_used_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    write_access boolean DEFAULT false NOT NULL
 );
 
 

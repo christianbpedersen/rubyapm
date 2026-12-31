@@ -156,10 +156,12 @@ counted inside the ActiveRecord segments).
 
 ## REST API
 
-Read-only JSON under `/api/v1`, with the same data as the dashboard and the
-MCP tools (each endpoint is built on one tool, so they cannot drift apart).
+JSON under `/api/v1`, with the same data as the dashboard. Most endpoints are
+built on one MCP tool each, so they cannot drift apart; error events and status
+changes are REST only.
 Every user can create API keys on their account page; send one as
-`Authorization: Bearer rapm_pat_…`. Keys read everything the user can see, can
+`Authorization: Bearer rapm_pat_…`. Keys read everything the user can see (and are
+read-only unless created with write access), can
 expire (30 days to never), are stored only as SHA-256 digests, and stop working
 when revoked or when the user's password changes. 600 requests a minute per key.
 
@@ -170,11 +172,16 @@ curl -H "Authorization: Bearer $RUBYAPM_KEY" "https://<host>/api/v1/apps/1/trans
 
 Endpoints (`:app` is an id or name): `apps`, and under `apps/:app/`:
 `overview`, `timeseries`, `transactions`, `transaction?name=`, `traces/:id`,
-`sql`, `sql/:key`, `slow_queries`, `errors`, `errors/:fingerprint`, `external`,
+`sql`, `sql/:key`, `slow_queries`, `errors`, `errors/:fingerprint`,
+`errors/:fingerprint/events` (paginated), `events/:id`, `external`,
 `deployments`, `deployments/:id`, `incidents`. The reference is public (it
 holds no data) in three forms, all generated from the same definitions:
 `/docs/api` (HTML), `/docs/api.md` and `/llms.txt` (Markdown for AI agents) and
 `/api/v1/openapi.json` (OpenAPI 3.1).
+
+`PATCH apps/:app/errors/:fingerprint` with `{"status": "resolved"}` (or
+`ignored`, `unresolved`) changes a group's status, recorded under the key's
+user. It needs a key with write access; OAuth tokens are always read-only.
 
 ## MCP server
 
