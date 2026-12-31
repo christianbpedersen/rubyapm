@@ -23,7 +23,7 @@
   </div>
 <% end %>
 <div class="tiles">
-  <div class="tile"><div class="label">In window</div><div class="value"><%= fmt_count(@series.sum) %></div></div>
+  <div class="tile"><div class="label">In window</div><div class="value"><%= fmt_count(@in_window) %></div></div>
   <div class="tile"><div class="label">All time</div><div class="value"><%= fmt_count(@group.total_count) %></div></div>
   <div class="tile"><div class="label">First seen</div><div class="value" style="font-size: 15px"><%= time_ago(@group.first_seen_at) %></div></div>
   <div class="tile"><div class="label">Last seen</div><div class="value" style="font-size: 15px"><%= time_ago(@group.last_seen_at) %></div></div>
