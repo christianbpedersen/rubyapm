@@ -338,6 +338,9 @@ CREATE TABLE public.error_groups (
     handled boolean DEFAULT false NOT NULL,
     assignee_id bigint,
     status character varying DEFAULT 'unresolved'::character varying NOT NULL,
+    resolved_at timestamp(6) without time zone,
+    regressed_at timestamp(6) without time zone,
+    regression_revision character varying,
     CONSTRAINT error_groups_status_check CHECK (((status)::text = ANY ((ARRAY['unresolved'::character varying, 'resolved'::character varying, 'ignored'::character varying])::text[])))
 );
 
@@ -1725,6 +1728,7 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231000005'),
 ('20261231000004'),
 ('20261231000003'),
 ('20261231000002'),

@@ -14,6 +14,9 @@ class ErrorsController < ApplicationController
   def show
     @status_changes = @group.status_changes.order(created_at: :desc, id: :desc)
     @users = User.order(:email)
+    if @group.regression_revision
+      @regression_deployment = Deployment.find_by(app_id: current_app.id, revision: @group.regression_revision)
+    end
     @series = metrics.error_series(fingerprint: @group.fingerprint)
     @by_tx = ErrorRollup.where(app_id: current_app.id, fingerprint: @group.fingerprint, ts: metrics.from..metrics.to)
                         .group(:tx_type, :tx_name).order(Arel.sql("sum(count) DESC")).pluck(:tx_type, :tx_name, Arel.sql("sum(count)"))
