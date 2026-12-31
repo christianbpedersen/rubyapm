@@ -489,13 +489,15 @@ class Metrics
 
   # +status+ narrows to groups in that state (before the limit, so busy
   # groups in other states can't crowd them out).
-  def error_groups(tx_type: nil, tx_name: nil, status: nil)
+  def error_groups(tx_type: nil, tx_name: nil, status: nil, assignee: nil)
     s = ErrorRollup.where(app_id: app.id, ts: ts_range)
     s = s.where(fingerprint: ErrorGroup.where(app_id: app.id, status: status).select(:fingerprint)) if status
     s = s.where(tx_type: tx_type) if tx_type.present?
     s = s.where(tx_name: tx_name) if tx_name.present?
+    # Filtered before the limit, so a quiet assigned group is not cut off.
+    s = s.where(fingerprint: ErrorGroup.where(app_id: app.id, assignee_id: assignee.id).select(:fingerprint)) if assignee
     counts = s.group(:fingerprint).order(Arel.sql("sum(count) DESC")).limit(200).pluck(:fingerprint, Arel.sql("sum(count), count(DISTINCT tx_name)"))
-    groups = ErrorGroup.where(app_id: app.id, fingerprint: counts.map(&:first)).index_by(&:fingerprint)
+    groups = ErrorGroup.where(app_id: app.id, fingerprint: counts.map(&:first)).includes(:assignee).index_by(&:fingerprint)
     counts.filter_map do |fp, count, txs|
       g = groups[fp] or next
       { group: g, count: count.to_i, transactions: txs.to_i }

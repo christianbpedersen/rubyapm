@@ -2,6 +2,7 @@ class ErrorGroup < ApplicationRecord
   STATUSES = %w[unresolved resolved ignored].freeze
 
   belongs_to :app
+  belongs_to :assignee, class_name: "User", optional: true
   has_many :status_changes, class_name: "ErrorGroupStatusChange"
 
   # Records the change under +by+. Setting the status a group already has

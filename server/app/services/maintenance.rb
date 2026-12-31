@@ -40,7 +40,7 @@ module Maintenance
   end
 
   def prune(cutoff)
-    [TxRollup, AppRollup, RuntimeRollup, SegmentRollup, SqlRollup, ErrorRollup, Trace, SlowQuery].each do |model|
+    [TxRollup, AppRollup, RuntimeRollup, SegmentRollup, SqlRollup, ErrorRollup, ErrorEvent, Trace, SlowQuery].each do |model|
       n = 0
       loop do
         deleted = model.where(id: model.where(ts: ...cutoff).limit(50_000).select(:id)).delete_all

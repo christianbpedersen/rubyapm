@@ -1,17 +1,19 @@
 class ErrorsController < ApplicationController
   before_action :load_app
 
-  before_action :load_group, only: %i[show status]
+  before_action :load_group, only: %i[show status assign]
 
   def index
     @status = ErrorGroup::STATUSES.include?(params[:status]) ? params[:status] : "unresolved"
-    @groups = metrics.error_groups(status: @status)
+    @mine = params[:assigned] == "me"
+    @groups = metrics.error_groups(status: @status, assignee: (current_user if @mine))
     @series = metrics.error_series
     @summary = metrics.summary(metrics.app_scope)
   end
 
   def show
     @status_changes = @group.status_changes.order(created_at: :desc, id: :desc)
+    @users = User.order(:email)
     @series = metrics.error_series(fingerprint: @group.fingerprint)
     @by_tx = ErrorRollup.where(app_id: current_app.id, fingerprint: @group.fingerprint, ts: metrics.from..metrics.to)
                         .group(:tx_type, :tx_name).order(Arel.sql("sum(count) DESC")).pluck(:tx_type, :tx_name, Arel.sql("sum(count)"))
@@ -24,6 +26,17 @@ class ErrorsController < ApplicationController
 
     @group.change_status!(params[:to], by: current_user)
     redirect_to app_error_path(current_app, @group.fingerprint, **range_params), status: :see_other
+  end
+
+  # A blank assignee_id unassigns.
+  def assign
+    id = params.fetch(:assignee_id)
+    assignee = User.find_by(id: id) if id.present?
+    back = app_error_path(current_app, @group.fingerprint, **range_params)
+    return redirect_to(back, alert: "That user no longer exists.") if id.present? && !assignee
+
+    @group.update!(assignee: assignee)
+    redirect_to back, notice: assignee ? "Assigned to #{assignee.display_name}." : "Unassigned."
   end
 
   private
