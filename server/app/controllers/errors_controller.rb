@@ -15,6 +15,11 @@ class ErrorsController < ApplicationController
     @status_changes = @group.status_changes.order(created_at: :desc, id: :desc)
     @users = User.order(:email)
     @series = metrics.error_series(fingerprint: @group.fingerprint)
+    # The lowest rate below 1 among the window's events; nil if none was sampled.
+    # jsonpath skips events with no rate (older agents) or a non-numeric one.
+    @sample_rate = ErrorEvent.where(app_id: current_app.id, fingerprint: @group.fingerprint, ts: metrics.from..metrics.to)
+                             .where("jsonb_path_exists(data, '$.sample_rate ? (@ < 1)')")
+                             .minimum(Arel.sql("(data->>'sample_rate')::numeric"))
     @by_tx = ErrorRollup.where(app_id: current_app.id, fingerprint: @group.fingerprint, ts: metrics.from..metrics.to)
                         .group(:tx_type, :tx_name).order(Arel.sql("sum(count) DESC")).pluck(:tx_type, :tx_name, Arel.sql("sum(count)"))
     @traces = Trace.where(app_id: current_app.id, error_class: @group.error_class, tx_name: @by_tx.map { |r| r[1] })
