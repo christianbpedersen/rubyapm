@@ -269,7 +269,8 @@ CREATE TABLE public.error_groups (
     total_count bigint DEFAULT 0 NOT NULL,
     first_seen_at timestamp(6) without time zone,
     last_seen_at timestamp(6) without time zone,
-    handled boolean DEFAULT false NOT NULL
+    handled boolean DEFAULT false NOT NULL,
+    assignee_id bigint
 );
 
 
@@ -1392,6 +1393,13 @@ CREATE UNIQUE INDEX index_error_groups_on_app_id_and_fingerprint ON public.error
 
 
 --
+-- Name: index_error_groups_on_assignee_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_error_groups_on_assignee_id ON public.error_groups USING btree (assignee_id);
+
+
+--
 -- Name: index_hosts_on_app_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1536,6 +1544,14 @@ ALTER TABLE ONLY public.api_tokens
 
 
 --
+-- Name: error_groups fk_rails_87d3f878d0; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.error_groups
+    ADD CONSTRAINT fk_rails_87d3f878d0 FOREIGN KEY (assignee_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: oauth_codes fk_rails_d4c1d7d44e; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1558,6 +1574,7 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231000001'),
 ('20261202000001'),
 ('20261124000002'),
 ('20261124000001'),
