@@ -861,7 +861,8 @@ CREATE TABLE public.traces (
     hostname character varying,
     breakdown jsonb DEFAULT '{}'::jsonb NOT NULL,
     tree jsonb DEFAULT '[]'::jsonb NOT NULL,
-    attrs jsonb DEFAULT '{}'::jsonb NOT NULL
+    attrs jsonb DEFAULT '{}'::jsonb NOT NULL,
+    transaction_id character varying
 );
 
 
@@ -1630,6 +1631,13 @@ CREATE UNIQUE INDEX index_sql_statements_on_app_id_and_key ON public.sql_stateme
 
 
 --
+-- Name: index_traces_on_app_id_and_transaction_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_traces_on_app_id_and_transaction_id ON public.traces USING btree (app_id, transaction_id) WHERE (transaction_id IS NOT NULL);
+
+
+--
 -- Name: index_traces_on_app_id_and_ts; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1729,6 +1737,7 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231000008'),
 ('20261231000007'),
 ('20261231000006'),
 ('20261231000005'),
