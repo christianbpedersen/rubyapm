@@ -44,3 +44,20 @@
     </tbody></table>
   </div>
 <% end %>
+<div class="panel">
+  <div class="panel-head"><h2>Latest events</h2></div>
+  <% if @events.any? %>
+    <table data-controller="table-sort">
+      <thead><tr><th>Time (UTC)</th><th>Transaction</th><th>Host</th></tr></thead>
+      <tbody><% @events.each do |e| %>
+        <tr>
+          <td data-sort-value="<%= e.ts.to_f %>"><%= link_to e.ts.strftime("%b %-d %H:%M:%S"), event_app_error_path(current_app, @group.fingerprint, e.event_id, **range_params) %></td>
+          <td><%= tx_link(e.data["tx_type"].to_s, e.data["tx"].to_s) %></td>
+          <td class="mono"><%= e.hostname %></td>
+        </tr>
+      <% end %></tbody>
+    </table>
+  <% else %>
+    <p class="muted">No individual events are stored for this group.</p>
+  <% end %>
+</div>
