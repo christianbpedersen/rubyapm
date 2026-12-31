@@ -1,9 +1,9 @@
 GIT
   remote: https://github.com/christianbpedersen/ruby_apm.git
-  revision: 344f7496f5362c26f2c3ff12c4204d1fa44bf739
-  tag: v0.2.5
+  revision: a1d283aa7400d979aaf8f3f9f38860a3dede2082
+  tag: v0.2.6
   specs:
-    ruby_apm (0.2.5)
+    ruby_apm (0.2.6)
       activesupport (>= 7.0)
       msgpack (>= 1.4)
 
