@@ -49,6 +49,25 @@
       { label: "p99", data: @percentiles[:p99], color: "#ef4444" }]) %></div>
 </div>
 <div class="panel">
+  <div class="panel-head"><h2>Errors first seen in this release</h2><span class="hint">counts are all time</span></div>
+  <div class="table-wrap">
+  <table data-controller="table-sort">
+    <thead><tr><th>Error</th><th>Message</th><th class="num">Count</th><th class="num">First seen</th></tr></thead>
+    <tbody>
+      <% @new_errors.each do |g| %>
+        <tr>
+          <td><%= link_to g.error_class, app_error_path(current_app, g.fingerprint), class: "mono" %></td>
+          <td><%= g.message.to_s.truncate(120) %></td>
+          <td class="num"><%= fmt_count(g.total_count) %></td>
+          <td class="num"><%= time_ago(g.first_seen_at) %></td>
+        </tr>
+      <% end %>
+      <% if @new_errors.empty? %><tr><td colspan="4" class="empty">No errors were first seen in this release.</td></tr><% end %>
+    </tbody>
+  </table>
+  </div>
+</div>
+<div class="panel">
   <div class="panel-head"><h2>Biggest changes by transaction</h2><span class="hint">ranked by extra (or saved) time per minute at current traffic</span></div>
   <div class="table-wrap">
   <table data-controller="table-sort">

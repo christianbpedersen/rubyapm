@@ -12,6 +12,8 @@ class ErrorsController < ApplicationController
   end
 
   def show
+    @releases = Deployment.where(app_id: current_app.id, revision: [@group.first_revision, @group.last_revision].compact)
+                          .index_by(&:revision)
     @status_changes = @group.status_changes.order(created_at: :desc, id: :desc)
     @users = User.order(:email)
     @series = metrics.error_series(fingerprint: @group.fingerprint)

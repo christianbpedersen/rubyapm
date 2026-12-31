@@ -67,7 +67,9 @@ namespace :rubyapm do
     end
     ErrorGroup.where(app_id: source.id).find_each do |g|
       ErrorGroup.find_or_create_by!(app_id: demo.id, fingerprint: g.fingerprint) do |c|
-        c.assign_attributes(g.attributes.except("id", "app_id").merge("first_seen_at" => start))
+        # The demo app gets its own made-up deployments, so the source's releases don't apply.
+        c.assign_attributes(g.attributes.except("id", "app_id", "first_revision", "last_revision", "last_rev_at")
+                             .merge("first_seen_at" => start))
       end
     end
     # Traces and slow samples spread over the week so drill-downs have something to open.

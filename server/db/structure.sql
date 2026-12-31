@@ -342,6 +342,9 @@ CREATE TABLE public.error_groups (
     handled boolean DEFAULT false NOT NULL,
     assignee_id bigint,
     status character varying DEFAULT 'unresolved'::character varying NOT NULL,
+    first_revision character varying,
+    last_revision character varying,
+    last_rev_at timestamp(6) without time zone,
     CONSTRAINT error_groups_status_check CHECK (((status)::text = ANY ((ARRAY['unresolved'::character varying, 'resolved'::character varying, 'ignored'::character varying])::text[])))
 );
 
@@ -1534,6 +1537,13 @@ CREATE UNIQUE INDEX index_error_groups_on_app_id_and_fingerprint ON public.error
 
 
 --
+-- Name: index_error_groups_on_app_id_and_first_revision; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_error_groups_on_app_id_and_first_revision ON public.error_groups USING btree (app_id, first_revision);
+
+
+--
 -- Name: index_error_groups_on_assignee_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1731,6 +1741,7 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231000009'),
 ('20261231000008'),
 ('20261231000007'),
 ('20261231000006'),

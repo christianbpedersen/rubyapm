@@ -1,6 +1,16 @@
 <% content_for :title, @group.error_class %>
 <% content_for :crumb, @group.error_class %>
-<div class="page-head"><div><h1 class="mono"><%= @group.error_class %><% if @group.handled %> <span class="badge" title="Caught and reported by the app; the request or job did not fail">handled</span><% end %></h1><div class="sub"><%= @group.message %></div></div>
+<div class="page-head"><div><h1 class="mono"><%= @group.error_class %><% if @group.handled %> <span class="badge" title="Caught and reported by the app; the request or job did not fail">handled</span><% end %></h1><div class="sub"><%= @group.message %></div>
+  <% releases = { "First seen in" => @group.first_revision, "Latest in" => @group.last_revision }.compact %>
+  <% if releases.any? %>
+    <div class="sub">
+      <% releases.each_with_index do |(label, revision), i| %>
+        <%= "·" if i.positive? %> <%= label %>
+        <% if (deployment = @releases[revision]) %><%= link_to revision, app_deployment_path(current_app, deployment), class: "mono" %><% else %><span class="mono"><%= revision %></span><% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
   <div class="status-actions">
     <span class="badge"><%= @group.status.capitalize %></span>
     <% { "resolved" => "Resolve", "ignored" => "Ignore", "unresolved" => "Reopen" }.each do |to, label| %>

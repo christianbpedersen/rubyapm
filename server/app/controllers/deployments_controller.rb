@@ -12,6 +12,7 @@ class DeploymentsController < ApplicationController
     @cmp = DeployComparison.new(@deployment, minutes: @minutes)
     @minutes = @cmp.minutes
     @changes = @cmp.transaction_changes
+    @new_errors = ErrorGroup.where(app_id: current_app.id, first_revision: @deployment.revision).order(total_count: :desc)
     @zoom = { from: (@deployment.deployed_at - @minutes.minutes).to_i, to: (@deployment.deployed_at + @minutes.minutes).to_i }
     @zoom_metrics = Metrics.new(current_app, **@zoom)
     @series = @zoom_metrics.timeseries(@zoom_metrics.app_scope(type: "web"))
