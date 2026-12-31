@@ -19,7 +19,8 @@
     <%= javascript_importmap_tags %>
     <%= yield :head %>
   </head>
-  <% autorefresh = current_app && !content_for?(:no_autorefresh) %>
+  <%# App pages refresh unless they opt out; pages outside an app opt in. %>
+  <% autorefresh = (current_app || content_for?(:autorefresh)) && !content_for?(:no_autorefresh) %>
   <body <%= tag.attributes(data: { controller: ("autorefresh" if autorefresh), autorefresh_interval_value: (10_000 if autorefresh) }.compact) %>>
     <div class="shell <%= current_app ? 'with-nav' : 'no-nav' %>">
       <% if current_app %>
