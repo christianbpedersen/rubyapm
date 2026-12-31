@@ -9,16 +9,21 @@
 <div class="panel"><div class="panel-head"><h2>Errors over time</h2></div>
   <%= chart(type: "bar", unit: "count", height: 180, series: [{ label: "Errors", data: @series, color: "#ef4444" }]) %></div>
 <div class="panel">
+  <div class="tabs">
+    <%= link_to "All", app_errors_path(current_app, **range_params), class: ("active" unless @mine) %>
+    <%= link_to "Assigned to me", app_errors_path(current_app, **range_params, assigned: "me"), class: ("active" if @mine) %>
+  </div>
   <table data-controller="table-sort">
-    <thead><tr><th>Error</th><th class="num">Count</th><th class="num">Transactions</th><th>Last seen</th></tr></thead>
+    <thead><tr><th>Error</th><th>Assignee</th><th class="num">Count</th><th class="num">Transactions</th><th>Last seen</th></tr></thead>
     <tbody>
       <% @groups.each do |e| %>
         <tr>
           <td><%= link_to e[:group].error_class, app_error_path(current_app, e[:group].fingerprint, **range_params), class: "mono" %><% if e[:group].handled %> <span class="badge" title="Caught and reported by the app; the request or job did not fail">handled</span><% end %><div class="muted"><%= truncate(e[:group].message, length: 140) %></div></td>
+          <td><% if e[:group].assignee %><%= e[:group].assignee.display_name %><% else %><span class="muted">–</span><% end %></td>
           <td class="num"><%= fmt_count(e[:count]) %></td><td class="num"><%= e[:transactions] %></td><td data-sort-value="<%= e[:group].last_seen_at.to_i %>"><%= time_ago(e[:group].last_seen_at) %></td>
         </tr>
       <% end %>
-      <% if @groups.empty? %><tr><td colspan="4" class="empty">No errors in this window.</td></tr><% end %>
+      <% if @groups.empty? %><tr><td colspan="5" class="empty"><%= @mine ? "No errors assigned to you in this window." : "No errors in this window." %></td></tr><% end %>
     </tbody>
   </table>
 </div>

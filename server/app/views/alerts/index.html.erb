@@ -5,6 +5,16 @@
   <div><h1>Alerts</h1><div class="sub">Policies are checked every minute against the last complete minutes of data</div></div>
   <%= link_to "New alert", new_app_alert_path(current_app), class: "button" %>
 </div>
+<% unless @emailing %>
+  <div class="callout">
+    <strong>No one is notified</strong> about incidents of policies without a webhook:
+    <% if @email_configured %>
+      every user has alert emails turned off (see <%= link_to "Account", account_path %>).
+    <% else %>
+      email is not configured. Set <span class="mono">RUBY_APM_SMTP_ADDRESS</span> on the server to email every user.
+    <% end %>
+  </div>
+<% end %>
 <% @open.each do |i| %>
   <div class="callout bad">
     <strong>Open: <%= i.alert_policy.name %></strong> since <%= time_ago(i.opened_at) %> —
@@ -31,7 +41,7 @@
             <% elsif p.last_evaluated_at %><span class="badge good">ok</span>
             <% else %><span class="badge">pending</span><% end %>
           </td>
-          <td class="muted"><%= p.webhook_url.present? ? URI.parse(p.webhook_url).host : "dashboard only" %></td>
+          <td class="muted"><%= [(URI.parse(p.webhook_url).host if p.webhook_url.present?), ("email" if @emailing)].compact.join(" + ").presence || "no one" %></td>
           <td class="num"><%= link_to "Edit", edit_app_alert_path(current_app, p) %></td>
         </tr>
       <% end %>
@@ -53,7 +63,7 @@
           <td class="num" data-sort-value="<%= i.duration.to_i %>"><%= distance_of_time_in_words(i.duration) %></td>
           <td class="num"><%= i.alert_policy.format_value(i.opened_value) %></td>
           <td class="num"><%= i.alert_policy.format_value(i.peak_value) %></td>
-          <td class="muted"><%= i.notify_error ? tag.span(i.notify_error, class: "badge warn") : (i.alert_policy.webhook_url.present? ? "sent" : "–") %></td>
+          <td class="muted"><%= i.notify_error ? tag.span(i.notify_error, class: "badge warn") : (i.notified_via ? "sent (#{i.notified_via})" : "–") %></td>
           <td class="num"><%= link_to "Investigate →", incident_drilldown_path(i) %></td>
         </tr>
       <% end %>

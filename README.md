@@ -110,8 +110,8 @@ counted inside the ActiveRecord segments).
 - Single tenant: one installation, any number of monitored apps. Agents
   authenticate with their app's API key.
 - Users: everyone signs in with email and password (bcrypt, rate-limited).
-  Admins add users under *Users*; RubyAPM sends no email, so adding someone
-  (or resetting a password) gives the admin a setup link to pass on, valid
+  Admins add users under *Users*; RubyAPM does not email setup links, so adding
+  someone (or resetting a password) gives the admin a link to pass on, valid
   for three days and only until a password is set. Members see every app;
   admins also manage users. The last admin can't be removed or demoted.
   First admin: `bin/rails rubyapm:create_user EMAIL=you@example.com` prints
@@ -127,8 +127,9 @@ counted inside the ActiveRecord segments).
   pending request (when SP-initiated), and each assertion works once.
 - Alerts: per-app policies (Apdex, error rate, p95, average, throughput,
   external API latency, slow queries), evaluated every minute over complete
-  minutes, with incidents that open and resolve and Slack-compatible webhook
-  notifications. New apps get three defaults.
+  minutes, with incidents that open and resolve. Each policy can post to a
+  Slack-compatible webhook, and with SMTP configured every user is emailed too
+  (see [server/README.md](server/README.md)). New apps get three defaults.
 - Deployments: the first time an agent reports a new revision it is
   recorded as a deploy, drawn on every chart, and compared before/after
   (app-wide and per transaction, with overlapping incidents called out).
@@ -259,5 +260,6 @@ image there and restarts the containers. On boot the server runs
   plans are only lightly understood. Plans are never captured with ANALYZE.
 - Data older than 24 h is hourly, so zooming into it gives hour bins, and
   deploys older than that are compared in whole hours.
-- No per-app permissions: every user sees every app. No email delivery, so
-  setup and reset links are passed on by hand. Retention defaults to 8 days.
+- No per-app permissions: every user sees every app, and alert emails go to
+  every user who has them on. Setup and reset links are not emailed, so they are
+  passed on by hand. Retention defaults to 8 days.

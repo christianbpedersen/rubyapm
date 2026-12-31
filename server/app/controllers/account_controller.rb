@@ -7,7 +7,7 @@ class AccountController < ApplicationController
 
   def update
     # Email is the identity SSO matches on, so only admins change it.
-    fields = current_user.admin? ? %i[name email] : %i[name]
+    fields = current_user.admin? ? %i[name email alert_emails] : %i[name alert_emails]
     if current_user.update(params.expect(user: fields))
       redirect_to account_path, notice: "Profile saved."
     else
