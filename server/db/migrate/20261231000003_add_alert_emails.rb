@@ -1,10 +1,9 @@
-# These three 20261231 migrations once shared a version number, so a database
-# may already have any of them: each only adds what is missing.
 class AddAlertEmails < ActiveRecord::Migration[8.0]
   def up
-    add_column :users, :alert_emails, :boolean, null: false, default: true, if_not_exists: true
+    # Renumbered from a shared version: do not add or backfill a second time.
     return if column_exists?(:incidents, :notified_via)
 
+    add_column :users, :alert_emails, :boolean, null: false, default: true
     # Which channels the last notification got through: "webhook", "email" or both.
     add_column :incidents, :notified_via, :string
     execute <<~SQL

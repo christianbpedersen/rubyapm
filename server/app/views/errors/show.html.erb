@@ -1,6 +1,14 @@
 <% content_for :title, @group.error_class %>
 <% content_for :crumb, @group.error_class %>
-<div class="page-head"><div><h1 class="mono"><%= @group.error_class %><% if @group.handled %> <span class="badge" title="Caught and reported by the app; the request or job did not fail">handled</span><% end %></h1><div class="sub"><%= @group.message %></div></div></div>
+<div class="page-head"><div><h1 class="mono"><%= @group.error_class %><% if @group.handled %> <span class="badge" title="Caught and reported by the app; the request or job did not fail">handled</span><% end %></h1><div class="sub"><%= @group.message %></div></div>
+  <div class="status-actions">
+    <span class="badge"><%= @group.status.capitalize %></span>
+    <% { "resolved" => "Resolve", "ignored" => "Ignore", "unresolved" => "Reopen" }.each do |to, label| %>
+      <% next if to == @group.status %>
+      <%= button_to label, status_app_error_path(current_app, @group.fingerprint, **range_params), method: :patch, params: { to: to }, class: "button secondary" %>
+    <% end %>
+  </div>
+</div>
 <div class="panel">
   <%= form_with url: assign_app_error_path(current_app, @group.fingerprint, **range_params), method: :patch, class: "inline" do %>
     <%= label_tag :assignee_id, "Assignee" %>
@@ -22,4 +30,34 @@
     <table data-controller="table-sort"><tbody><% @by_tx.each do |type, name, c| %><tr><td><%= tx_link(type, name) %></td><td class="num"><%= fmt_count(c) %></td></tr><% end %></tbody></table>
     <% if @traces.any? %><h3 style="margin-top: 16px">Traces</h3><%= render "shared/traces_table", traces: @traces %><% end %>
   </div>
+</div>
+<% if @status_changes.any? %>
+  <div class="panel">
+    <div class="panel-head"><h2>Status history</h2></div>
+    <table><tbody>
+      <% @status_changes.each do |c| %>
+        <tr>
+          <td><%= c.status == "unresolved" ? "Reopened" : c.status.capitalize %> by <%= c.user_name %></td>
+          <td class="num"><%= c.created_at.utc.strftime("%b %-d, %Y %H:%M UTC") %> <span class="muted">(<%= time_ago(c.created_at) %>)</span></td>
+        </tr>
+      <% end %>
+    </tbody></table>
+  </div>
+<% end %>
+<div class="panel">
+  <div class="panel-head"><h2>Latest events</h2></div>
+  <% if @events.any? %>
+    <table data-controller="table-sort">
+      <thead><tr><th>Time (UTC)</th><th>Transaction</th><th>Host</th></tr></thead>
+      <tbody><% @events.each do |e| %>
+        <tr>
+          <td data-sort-value="<%= e.ts.to_f %>"><%= link_to e.ts.strftime("%b %-d %H:%M:%S"), event_app_error_path(current_app, @group.fingerprint, e.event_id, **range_params) %></td>
+          <td><%= tx_link(e.data["tx_type"].to_s, e.data["tx"].to_s) %></td>
+          <td class="mono"><%= e.hostname %></td>
+        </tr>
+      <% end %></tbody>
+    </table>
+  <% else %>
+    <p class="muted">No individual events are stored for this group.</p>
+  <% end %>
 </div>

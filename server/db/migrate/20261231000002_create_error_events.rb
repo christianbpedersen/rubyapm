@@ -1,4 +1,5 @@
 # One row per error occurrence; `data` is the whole event as the agent sent it.
+# Renumbered from a shared version, so the table may already be there.
 class CreateErrorEvents < ActiveRecord::Migration[8.0]
   def change
     create_table :error_events, if_not_exists: true do |t|
