@@ -1,7 +1,8 @@
 # Bearer tokens for the MCP endpoint: personal tokens a user creates for
 # Claude Code or scripts, and the access/refresh tokens the OAuth server
 # issues to clients such as claude.ai. Only a SHA-256 digest is stored; the
-# token itself is shown once.
+# token itself is shown once. Tokens are read-only, except personal keys
+# created with write access.
 class ApiToken < ApplicationRecord
   KINDS = %w[personal access refresh].freeze
   PREFIX = { "personal" => "rapm_pat_", "access" => "rapm_at_", "refresh" => "rapm_rt_" }.freeze
@@ -13,6 +14,9 @@ class ApiToken < ApplicationRecord
 
   validates :kind, inclusion: { in: KINDS }
   validates :name, presence: true, if: -> { kind == "personal" }
+
+  # OAuth consent is for read access, so only personal keys can write.
+  validates :write_access, absence: true, unless: -> { kind == "personal" }
 
   attr_reader :token
 
