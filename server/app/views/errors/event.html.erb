@@ -15,3 +15,32 @@
     <dt>URI</dt><dd class="mono"><%= @event.data["uri"].presence || "–" %></dd>
   </dl>
 </div>
+<% if (request_info = @event.data["request"]).is_a?(Hash) %>
+  <% query, headers = request_info.values_at("query", "headers") %>
+  <div class="panel">
+    <h2>Request</h2>
+    <dl class="kv">
+      <dt>Method</dt><dd class="mono"><%= request_info["method"] %></dd>
+      <dt>URL</dt><dd class="mono"><%= request_info["url"] %></dd>
+      <dt>Request ID</dt><dd class="mono"><%= request_info["request_id"].presence || "–" %></dd>
+    </dl>
+    <h3>Query</h3>
+    <% if query.blank? %>
+      <p class="mono">–</p>
+    <% elsif query.is_a?(Hash) %>
+      <dl class="kv">
+        <% query.each do |name, value| %><dt><%= name %></dt><dd class="mono"><%= value %></dd><% end %>
+      </dl>
+    <% else %>
+      <p class="mono"><%= query %></p>
+    <% end %>
+    <h3>Headers</h3>
+    <% if headers.is_a?(Hash) && headers.any? %>
+      <dl class="kv">
+        <% headers.each do |name, value| %><dt><%= name %></dt><dd class="mono"><%= value %></dd><% end %>
+      </dl>
+    <% else %>
+      <p class="mono">–</p>
+    <% end %>
+  </div>
+<% end %>
