@@ -1467,17 +1467,17 @@ CREATE UNIQUE INDEX index_error_groups_on_app_id_and_fingerprint ON public.error
 
 
 --
--- Name: index_error_groups_on_assignee_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_error_groups_on_assignee_id ON public.error_groups USING btree (assignee_id);
-
-
---
 -- Name: index_error_groups_on_app_id_and_first_revision; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_error_groups_on_app_id_and_first_revision ON public.error_groups USING btree (app_id, first_revision);
+
+
+--
+-- Name: index_error_groups_on_assignee_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_error_groups_on_assignee_id ON public.error_groups USING btree (assignee_id);
 
 
 --
