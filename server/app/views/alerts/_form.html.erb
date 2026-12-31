@@ -16,7 +16,7 @@
   <datalist id="tx-names">
     <% TxRollup.where(app_id: current_app.id, ts: 1.day.ago..).distinct.limit(500).pluck(:name).sort.each do |n| %><option value="<%= n %>"><% end %>
   </datalist>
-  <p class="muted">Minimum samples: the window must contain at least this many requests before the condition counts, so a single slow request at 3am does not page anyone.</p>
+  <p class="muted">Minimum samples: the window must contain at least this many requests before the condition counts, so a single slow request at 3am does not page anyone. “Occurrences of one error” ignores this: it fires when any single error that is not ignored occurs more than the threshold within the window.</p>
   <div class="form-actions"><%= f.submit(@policy.persisted? ? "Save" : "Create alert") %> <%= link_to "Cancel", app_alerts_path(current_app) %></div>
 <% end %>
 <% if @policy.persisted? %>
