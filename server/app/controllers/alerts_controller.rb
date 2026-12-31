@@ -1,6 +1,6 @@
 class AlertsController < ApplicationController
   before_action :load_app
-  before_action :load_policy, only: %i[edit update destroy]
+  before_action :load_policy, only: %i[edit update destroy send_test]
 
   def index
     @policies = current_app.alert_policies.order(:name)
@@ -39,6 +39,18 @@ class AlertsController < ApplicationController
   def destroy
     @policy.destroy
     redirect_to app_alerts_path(current_app), notice: "Alert “#{@policy.name}” deleted."
+  end
+
+  def send_test
+    back = edit_app_alert_path(current_app, @policy)
+    return redirect_to back, alert: "Save a webhook URL before sending a test." if @policy.webhook_url.blank?
+
+    case (failure = Notifier.deliver_test(@policy))
+    when nil then redirect_to back, notice: "Test notification delivered."
+    when /\Anot sent:/ then redirect_to back, alert: "Test notification #{failure}."
+    when /\AHTTP / then redirect_to back, alert: "Test notification delivery failed: #{failure}."
+    else redirect_to back, alert: "Test notification delivery failed."
+    end
   end
 
   private

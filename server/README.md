@@ -3,6 +3,14 @@
 The ingest API and dashboard. Setup, features and deployment are described in
 the [repository README](../README.md).
 
+## Testing a webhook
+
+A saved alert policy with a webhook has a *Send test* button on its edit page.
+It posts one message to the saved URL, with `"event": "test"` and a `text`
+naming the app and policy, and shows whether it was delivered. The same address
+rules apply as for real notifications. No incident is created, and email is not
+tested.
+
 ## Alert emails (SMTP)
 
 When SMTP is configured, every user is emailed when an alert incident opens and

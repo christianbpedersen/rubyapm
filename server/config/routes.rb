@@ -93,7 +93,9 @@ Rails.application.routes.draw do
       get "events/:event_id", action: :event, on: :member, as: :event
     end
     get "hosts", to: "hosts#index", as: :hosts
-    resources :alerts, except: :show
+    resources :alerts, except: :show do
+      post :test, action: :send_test, on: :member
+    end
     resources :deployments, only: %i[index show]
     get "search", to: "search#index", as: :search
   end

@@ -20,5 +20,11 @@
   <div class="form-actions"><%= f.submit(@policy.persisted? ? "Save" : "Create alert") %> <%= link_to "Cancel", app_alerts_path(current_app) %></div>
 <% end %>
 <% if @policy.persisted? %>
+  <% if @policy.webhook_url_in_database.present? %>
+    <div class="form-actions">
+      <%= button_to "Send test", test_app_alert_path(current_app, @policy), class: "button secondary" %>
+      <span class="muted">Posts a test message to the saved webhook URL. Save changes first.</span>
+    </div>
+  <% end %>
   <%= button_to "Delete alert", app_alert_path(current_app, @policy), method: :delete, class: "button danger", form: { data: { turbo_confirm: "Delete this alert and its incident history?" } } %>
 <% end %>

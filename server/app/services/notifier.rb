@@ -21,6 +21,34 @@ class Notifier
     new(incident, event, errors: errors).deliver
   end
 
+  # Posts a test message to the policy's webhook, through the same guard and
+  # timeouts as a real notification. Records nothing. Returns nil, or what to
+  # show about the failure.
+  def self.deliver_test(policy)
+    post_webhook(policy.webhook_url, {
+      text: "🧪 Test notification from RubyAPM: #{policy.app.name} · #{policy.name}. This is only a test; there is no incident.",
+      event: "test", app: policy.app.name, policy: policy.name
+    })
+  end
+
+  # Returns nil, or what to show about the failure.
+  def self.post_webhook(url, body)
+    uri = URI.parse(url)
+    address = WebhookTarget.resolve!(uri)
+    http = Net::HTTP.new(uri.host, uri.port)
+    http.ipaddr = address if address # connect to the vetted address; TLS still checks the host name
+    http.use_ssl = uri.scheme == "https"
+    http.open_timeout = 3
+    http.read_timeout = 5
+    response = http.post(uri.request_uri, body.to_json, "Content-Type" => "application/json", "User-Agent" => "RubyAPM")
+    "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+  rescue WebhookTarget::Blocked => e
+    "not sent: #{e.message}"
+  rescue StandardError
+    # Details (connection refused vs timeout) would map out other hosts.
+    "delivery failed"
+  end
+
   def initialize(incident, event, errors: [])
     @errors = errors
     @incident = incident
@@ -112,21 +140,9 @@ class Notifier
     )
   end
 
-  # Returns nil, or what to show about the failure.
   def deliver_webhook
-    uri = URI.parse(@policy.webhook_url)
-    address = WebhookTarget.resolve!(uri)
-    http = Net::HTTP.new(uri.host, uri.port)
-    http.ipaddr = address if address # connect to the vetted address; TLS still checks the host name
-    http.use_ssl = uri.scheme == "https"
-    http.open_timeout = 3
-    http.read_timeout = 5
-    response = http.post(uri.request_uri, payload.to_json, "Content-Type" => "application/json", "User-Agent" => "RubyAPM")
-    "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
-  rescue WebhookTarget::Blocked => e
-    "not sent: #{e.message}"
+    self.class.post_webhook(@policy.webhook_url, payload)
   rescue StandardError
-    # Details (connection refused vs timeout) would map out other hosts.
     "delivery failed"
   end
 
