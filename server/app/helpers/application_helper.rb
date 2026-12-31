@@ -150,7 +150,7 @@ module ApplicationHelper
 
   # Layouts for local_time; local_time_controller.js has the same set.
   CLOCK_FORMATS = {
-    time: "%H:%M:%S", minute: "%H:%M", day_minute: "%b %-d %H:%M", month_time: "%m-%d %H:%M:%S",
+    time: "%H:%M:%S", minute: "%H:%M", day_minute: "%b %-d %H:%M", day_time: "%b %-d %H:%M:%S", month_time: "%m-%d %H:%M:%S",
     date_time: "%Y-%m-%d %H:%M:%S", date_time_ms: "%Y-%m-%d %H:%M:%S.%L", full_date_minute: "%b %-d, %Y %H:%M"
   }.freeze
 

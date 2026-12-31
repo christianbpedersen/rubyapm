@@ -8,7 +8,7 @@
 </div>
 <div class="panel">
   <dl class="kv">
-    <dt>Time</dt><dd><%= @event.ts.strftime("%Y-%m-%d %H:%M:%S.%L UTC") %></dd>
+    <dt>Time</dt><dd><%= local_time @event.ts, :date_time_ms %></dd>
     <dt>Handled</dt><dd><%= @event.data["handled"] == true ? "yes" : "no" %></dd>
     <dt>Transaction</dt><dd><%= tx_link(@event.data["tx_type"].to_s, @event.data["tx"].to_s) %></dd>
     <dt>Host</dt><dd class="mono"><%= @event.hostname.presence || "–" %></dd>
