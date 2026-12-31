@@ -23,7 +23,7 @@ class App < ApplicationRecord
 
   # Rollup tables carry app_id without foreign keys (ingest speed), so
   # deleting an app removes their rows explicitly.
-  DATA_MODELS = %w[TxRollup AppRollup SegmentRollup SqlRollup SqlStatement ErrorRollup ErrorGroup Trace SlowQuery
+  DATA_MODELS = %w[TxRollup AppRollup SegmentRollup SqlRollup SqlStatement ErrorRollup ErrorGroup ErrorEvent Trace SlowQuery
                    Deployment RuntimeRollup Incident].freeze
 
   def destroy_with_data!

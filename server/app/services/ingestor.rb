@@ -27,6 +27,7 @@ class Ingestor
     statements = {}
     err_rows = {}
     groups = {}
+    event_rows = []
 
     record_deployment # outside the transaction: it must not hold a lock shared by every process
 
@@ -35,7 +36,9 @@ class Ingestor
         ts = Time.at(bucket["ts"].to_i).utc
         Array(bucket["transactions"]).each { |t| merge_tx(tx_rows, seg_rows, ts, t) }
         Array(bucket["sql"]).each { |s| merge_sql(sql_rows, statements, ts, s) }
-        Array(bucket["errors"]).each { |e| merge_error(err_rows, groups, ts, e) }
+        fingerprints = {}
+        Array(bucket["errors"]).each { |e| fingerprints[error_key(e)] = merge_error(err_rows, groups, ts, e) }
+        Array(bucket["events"]).each { |e| add_event(event_rows, fingerprints, ts, e) }
       end
 
       upsert_hosts
@@ -64,6 +67,7 @@ class Ingestor
       upsert(ErrorRollup, err_rows.values, %i[app_id ts fingerprint tx_type tx_name], <<~SQL)
         count = error_rollups.count + EXCLUDED.count
       SQL
+      insert_events(event_rows)
       insert_traces
       insert_slow_queries(statements)
       upsert_runtime
@@ -184,10 +188,23 @@ class Ingestor
     end
   end
 
+  def error_key(e)
+    e.values_at("tx_type", "tx", "class", "message")
+  end
+
+  def error_class_of(e)
+    e["class"].to_s.presence || "Error"
+  end
+
+  def fingerprint_of(e)
+    Digest::MD5.hexdigest("#{error_class_of(e)}|#{normalize_message(e['message'].to_s)}|#{Array(e['backtrace']).first}")
+  end
+
+  # Returns the fingerprint of the group the row was counted in.
   def merge_error(err_rows, groups, ts, e)
-    klass = e["class"].to_s.presence || "Error"
+    klass = error_class_of(e)
     message = e["message"].to_s
-    fingerprint = Digest::MD5.hexdigest("#{klass}|#{normalize_message(message)}|#{Array(e['backtrace']).first}")
+    fingerprint = fingerprint_of(e)
     type = e["tx_type"].to_s
     name = clip(e["tx"])
     count = e["count"].to_i
@@ -206,6 +223,39 @@ class Ingestor
       app_id: @app.id, ts: ts, fingerprint: fingerprint, tx_type: type, tx_name: name, count: 0
     }
     row[:count] += count
+    fingerprint
+  end
+
+  # An event takes the fingerprint of the errors row that counted it: that row
+  # has the backtrace of its first occurrence, which may differ from this one's.
+  def add_event(rows, fingerprints, bucket_ts, e)
+    return unless e.is_a?(Hash) && e["id"].to_s.match?(/\A\h{32}\z/)
+
+    at = e["ts"]
+    rows << {
+      app_id: @app.id, event_id: e["id"].downcase, fingerprint: fingerprints[error_key(e)] || fingerprint_of(e),
+      ts: at.is_a?(Numeric) && at.to_f.finite? && at.between?(0, 1e11) ? Time.at(at.to_f).utc : bucket_ts, data: storable(e)
+    }
+  end
+
+  # The unique key makes a re-sent event a no-op.
+  def insert_events(rows)
+    rows.each_slice(500) do |slice|
+      inserted = ErrorEvent.insert_all(slice, unique_by: %i[app_id event_id], returning: %i[id], record_timestamps: false).length
+      @counts["error_events"] += inserted if inserted.positive?
+    end
+  end
+
+  # jsonb rejects NUL and invalid UTF-8; one bad string must not fail the
+  # whole document, which the agent would then retry.
+  def storable(value)
+    case value
+    when String then value.dup.force_encoding(Encoding::UTF_8).scrub.delete("\0")
+    when Hash then value.to_h { |k, v| [storable(k.to_s), storable(v)] }
+    when Array then value.map { |v| storable(v) }
+    when Float then value.finite? ? value : nil
+    else value
+    end
   end
 
   def insert_traces

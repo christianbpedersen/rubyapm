@@ -254,6 +254,39 @@ ALTER SEQUENCE public.deployments_id_seq OWNED BY public.deployments.id;
 
 
 --
+-- Name: error_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.error_events (
+    id bigint NOT NULL,
+    app_id bigint NOT NULL,
+    event_id character varying NOT NULL,
+    fingerprint character varying NOT NULL,
+    ts timestamp(6) without time zone NOT NULL,
+    data jsonb NOT NULL
+);
+
+
+--
+-- Name: error_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.error_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: error_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.error_events_id_seq OWNED BY public.error_events.id;
+
+
+--
 -- Name: error_groups; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -936,6 +969,13 @@ ALTER TABLE ONLY public.deployments ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: error_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.error_events ALTER COLUMN id SET DEFAULT nextval('public.error_events_id_seq'::regclass);
+
+
+--
 -- Name: error_groups id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1093,6 +1133,14 @@ ALTER TABLE ONLY public.ar_internal_metadata
 
 ALTER TABLE ONLY public.deployments
     ADD CONSTRAINT deployments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: error_events error_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.error_events
+    ADD CONSTRAINT error_events_pkey PRIMARY KEY (id);
 
 
 --
@@ -1383,6 +1431,27 @@ CREATE INDEX index_deployments_on_app_id_and_deployed_at ON public.deployments U
 --
 
 CREATE UNIQUE INDEX index_deployments_on_app_id_and_revision ON public.deployments USING btree (app_id, revision);
+
+
+--
+-- Name: index_error_events_on_app_id_and_event_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_error_events_on_app_id_and_event_id ON public.error_events USING btree (app_id, event_id);
+
+
+--
+-- Name: index_error_events_on_app_id_and_fingerprint_and_ts; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_error_events_on_app_id_and_fingerprint_and_ts ON public.error_events USING btree (app_id, fingerprint, ts);
+
+
+--
+-- Name: index_error_events_on_ts; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_error_events_on_ts ON public.error_events USING btree (ts);
 
 
 --
