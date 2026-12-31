@@ -19,9 +19,10 @@ module ApiDocs
 
   EVENT_LIST = {
     title: "Error events",
-    description: "The occurrences of one error group, newest first, without backtraces and with messages shortened; " \
+    description: "The stored occurrences of one error group, newest first, without backtraces and with messages shortened; " \
                  "GET /apps/{app}/events/{id} returns one in full. Returns `events` and `next_cursor`: pass it as " \
-                 "`cursor` for the next page; null means there are no more. Covers every event the server still retains.",
+                 "`cursor` for the next page; null means there are no more. At most #{Ingestor::MAX_EVENTS_PER_GROUP_PER_HOUR} events " \
+                 "per group per hour are stored, so there can be fewer than the group's occurrence count.",
     properties: {
       limit: { type: "integer", minimum: 1, maximum: 100, description: "Events per page (default 20)" },
       cursor: { type: "string", description: "`next_cursor` of the previous page" }
@@ -30,7 +31,7 @@ module ApiDocs
   EVENT = {
     title: "Error event",
     description: "One occurrence of an error in full: class, message, whole backtrace, transaction, request path, " \
-                 "whether it was handled, and its group's fingerprint.",
+                 "whether it was handled, host, and its group's fingerprint.",
     properties: {}
   }.freeze
 

@@ -1727,6 +1727,7 @@ ALTER TABLE ONLY public.api_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231000006'),
 ('20261231000005'),
 ('20261231000004'),
 ('20261231000003'),
