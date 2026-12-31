@@ -1,5 +1,8 @@
 class AddAlertEmails < ActiveRecord::Migration[8.0]
   def up
+    # Renumbered from a shared version: do not add or backfill a second time.
+    return if column_exists?(:incidents, :notified_via)
+
     add_column :users, :alert_emails, :boolean, null: false, default: true
     # Which channels the last notification got through: "webhook", "email" or both.
     add_column :incidents, :notified_via, :string
