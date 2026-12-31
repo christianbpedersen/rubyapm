@@ -263,7 +263,8 @@ CREATE TABLE public.error_events (
     event_id character varying NOT NULL,
     fingerprint character varying NOT NULL,
     ts timestamp(6) without time zone NOT NULL,
-    data jsonb NOT NULL
+    data jsonb NOT NULL,
+    hostname character varying
 );
 
 
