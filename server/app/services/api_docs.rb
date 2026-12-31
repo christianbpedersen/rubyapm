@@ -31,7 +31,8 @@ module ApiDocs
   EVENT = {
     title: "Error event",
     description: "One occurrence of an error in full: class, message, whole backtrace, transaction, request path, " \
-                 "whether it was handled, host, and its group's fingerprint.",
+                 "whether it was handled, host, its group's fingerprint, and any `tags`, `contexts` and `extra` " \
+                 "the app attached.",
     properties: {}
   }.freeze
 
